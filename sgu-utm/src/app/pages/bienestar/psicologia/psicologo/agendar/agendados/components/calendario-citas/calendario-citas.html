@@ -1,0 +1,53 @@
+<section class="w-full min-w-0 rounded-xl border border-gray-200 bg-white p-3.5 sm:max-w-md">
+  <header class="mb-4 grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-2">
+    <p-button
+      icon="pi pi-chevron-left"
+      [text]="true"
+      [rounded]="true"
+      severity="success"
+      ariaLabel="Mes anterior"
+      (onClick)="mesAnterior()"
+    />
+    <h2 class="m-0 min-w-0 text-center text-sm font-extrabold capitalize text-gray-800">
+      {{ etiquetaMes() }}
+    </h2>
+    <p-button
+      icon="pi pi-chevron-right"
+      [text]="true"
+      [rounded]="true"
+      severity="success"
+      ariaLabel="Mes siguiente"
+      (onClick)="mesSiguiente()"
+    />
+  </header>
+
+  <div class="mb-2 grid grid-cols-7 gap-1">
+    @for (diaSemana of diasSemana; track diaSemana) {
+      <span
+        class="flex min-w-0 items-center justify-center text-[0.6rem] font-extrabold uppercase text-gray-500"
+        >{{ diaSemana }}</span
+      >
+    }
+  </div>
+
+  <div class="grid grid-cols-7 gap-1">
+    @for (dia of diasDelMes(); track dia.fechaIso) {
+      <p-button
+        [label]="dia.numero.toString()"
+        [icon]="dia.tienePendientes ? 'pi pi-circle-fill' : undefined"
+        iconPos="bottom"
+        [styleClass]="clasesDia(dia)"
+        [ariaLabel]="dia.fechaIso + (dia.tienePendientes ? ', tiene citas pendientes' : '')"
+        [attr.aria-pressed]="esDiaActivo(dia.fechaIso)"
+        (onClick)="seleccionarDia(dia)"
+      />
+    }
+  </div>
+
+  <footer
+    class="mt-4 flex items-center gap-2 border-t border-dashed border-gray-200 pt-3 text-xs font-semibold text-gray-500"
+  >
+    <span class="size-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+    <span>Citas por atender</span>
+  </footer>
+</section>

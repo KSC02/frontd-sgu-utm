@@ -1,0 +1,150 @@
+<section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <header class="flex flex-col gap-4 px-6 pt-6 md:flex-row md:items-center md:justify-between">
+    <div class="flex items-center gap-3">
+      <span
+        class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+        aria-hidden="true"
+      >
+        <i class="pi pi-clock"></i>
+      </span>
+      <div>
+        <h2 class="m-0 text-base font-bold text-slate-800">Historial clínico detallado</h2>
+        <p class="m-0 mt-0.5 text-sm text-slate-500">
+          Consulta y revisa las atenciones registradas del paciente.
+        </p>
+      </div>
+    </div>
+
+    <div class="w-full md:w-72">
+      <label for="buscar-historial-consultas" class="sr-only">Buscar consultas</label>
+      <p-iconfield class="block">
+        <p-inputicon class="pi pi-search" />
+        <input
+          #buscador
+          pInputText
+          id="buscar-historial-consultas"
+          class="w-full"
+          placeholder="Buscar consulta..."
+          autocomplete="off"
+          (input)="alBuscar(buscador.value)"
+        />
+      </p-iconfield>
+    </div>
+  </header>
+
+  <div class="p-6 pt-5">
+    @if (paginaVisible().length > 0) {
+      <!-- Línea de tiempo: cada consulta es un punto sobre una línea vertical -->
+      <ol class="m-0 flex list-none flex-col p-0">
+        @for (c of paginaVisible(); track c.id; let ultimo = $last) {
+          <li class="relative flex gap-4" [class.pb-4]="!ultimo">
+            <!-- El último punto no lleva línea hacia abajo porque no hay nada después -->
+            @if (!ultimo) {
+              <span
+                class="absolute bottom-0 left-4 top-9 w-px -translate-x-1/2 bg-slate-200"
+                aria-hidden="true"
+              ></span>
+            }
+
+            <span
+              class="relative z-10 grid size-8 shrink-0 place-items-center rounded-full bg-emerald-100 text-xs text-emerald-700 ring-4 ring-white"
+              aria-hidden="true"
+            >
+              <i class="pi pi-file"></i>
+            </span>
+
+            <article
+              class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white p-5 transition hover:border-emerald-300 hover:shadow-md"
+            >
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-700"
+                    >
+                      <i class="pi pi-calendar text-[10px]" aria-hidden="true"></i>{{ c.fechaConsulta }}
+                    </span>
+                    <span
+                      class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
+                    >
+                      {{ c.especialidad }}
+                    </span>
+                  </div>
+                  <p class="m-0 mt-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
+                    <i class="pi pi-user text-xs text-slate-400" aria-hidden="true"></i>{{ c.medico }}
+                  </p>
+                </div>
+
+                <!-- La fecha va en el aria-label: con varias tarjetas, "Ver registro" solo no dice cuál -->
+                <p-button
+                  label="Ver registro"
+                  icon="pi pi-eye"
+                  size="small"
+                  [outlined]="true"
+                  [ariaLabel]="'Ver registro de la consulta del ' + c.fechaConsulta"
+                  (onClick)="verDetalle(c)"
+                />
+              </div>
+
+              <dl
+                class="m-0 mt-4 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 md:grid-cols-2"
+              >
+                <div class="min-w-0">
+                  <dt class="etiqueta-campo">Motivo de consulta</dt>
+                  <dd class="m-0 mt-1 line-clamp-3 break-words text-sm text-slate-700" [title]="c.motivoConsulta">
+                    {{ c.motivoConsulta }}
+                  </dd>
+                </div>
+                <div class="min-w-0">
+                  <dt class="etiqueta-campo">Enfermedad / síntomas</dt>
+                  <dd
+                    class="m-0 mt-1 line-clamp-3 break-words text-sm text-slate-700"
+                    [title]="c.enfermedadSintomas"
+                  >
+                    {{ c.enfermedadSintomas }}
+                  </dd>
+                </div>
+              </dl>
+            </article>
+          </li>
+        }
+      </ol>
+
+      <p-paginator
+        [first]="primero()"
+        [rows]="filasPorPagina()"
+        [totalRecords]="filtradas().length"
+        [rowsPerPageOptions]="opcionesPorPagina"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} registros"
+        (onPageChange)="cambiarPagina($event)"
+      />
+    } @else {
+      <!-- El mensaje distingue "sin consultas" de "la búsqueda no encontró nada" -->
+      <div
+        class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-14 text-center"
+      >
+        <span
+          class="grid size-14 place-items-center rounded-full bg-slate-100 text-slate-400"
+          aria-hidden="true"
+        >
+          <i [class]="consultas().length === 0 ? 'pi pi-inbox text-2xl' : 'pi pi-search text-2xl'"></i>
+        </span>
+        @if (consultas().length === 0) {
+          <strong class="text-slate-800">Este paciente aún no tiene consultas</strong>
+          <p class="m-0 text-sm text-slate-500">
+            Las atenciones aparecerán aquí cuando se registren.
+          </p>
+        } @else {
+          <strong class="text-slate-800">No se encontraron consultas</strong>
+          <p class="m-0 text-sm text-slate-500">Intenta modificar los criterios de búsqueda.</p>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Drawer de detalle: se monta solo mientras hay una consulta seleccionada -->
+@if (consultaSeleccionada(); as c) {
+  <app-drawer-detalle-consulta [consulta]="c" (cerrar)="cerrarDetalle()" />
+}

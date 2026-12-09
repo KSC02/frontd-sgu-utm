@@ -1,0 +1,108 @@
+<!-- Fondo oscuro: un clic fuera del panel cierra el visor -->
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+  (click)="cerrarModal()"
+>
+  <section
+    class="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-visor-test"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
+      <div class="flex min-w-0 items-center gap-3">
+        <span
+          class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-lg text-emerald-700"
+          aria-hidden="true"
+        >
+          <i class="pi pi-file-pdf"></i>
+        </span>
+        <div class="min-w-0">
+          <p class="m-0 text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+            Resultado del test
+          </p>
+          <h2 id="titulo-visor-test" class="m-0 mt-0.5 break-words text-lg font-bold text-slate-800">
+            {{ test.nombre }}
+          </h2>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"
+            >
+              <i class="pi pi-user text-[11px] text-emerald-600" aria-hidden="true"></i>{{ pacienteNombre }}
+            </span>
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-700"
+            >
+              <i class="pi pi-id-card text-[11px] text-emerald-600" aria-hidden="true"></i>{{ pacienteCedula }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <p-button
+        icon="pi pi-times"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        ariaLabel="Cerrar"
+        (onClick)="cerrarModal()"
+      />
+    </header>
+
+    <!-- Fondo gris para que el PDF se lea como una hoja sobre una mesa -->
+    <div class="min-h-0 flex-1 overflow-auto bg-slate-100 p-6">
+      <!-- Los tres estados ocupan el mismo alto para que el panel no salte al terminar de generar -->
+      <div class="h-[65vh] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        @if (errorGeneracion(); as err) {
+          <div role="alert" class="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+            <span
+              class="grid size-14 place-items-center rounded-full bg-red-50 text-red-600"
+              aria-hidden="true"
+            >
+              <i class="pi pi-exclamation-triangle text-2xl"></i>
+            </span>
+            <div>
+              <p class="m-0 text-sm font-semibold text-slate-800">Vista previa no disponible</p>
+              <p class="m-0 mt-1 max-w-xl break-words text-sm text-slate-500">{{ err }}</p>
+            </div>
+            <p-button label="Reintentar" icon="pi pi-refresh" [outlined]="true" (onClick)="reintentar()" />
+          </div>
+        } @else if (pdfUrl(); as url) {
+          <iframe class="size-full border-0" [src]="url" [title]="'Vista previa del PDF: ' + test.nombre"></iframe>
+        } @else {
+          <div role="status" class="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+            <span
+              class="grid size-14 place-items-center rounded-full bg-emerald-50 text-emerald-600"
+              aria-hidden="true"
+            >
+              <i class="pi pi-spin pi-spinner text-2xl"></i>
+            </span>
+            <div>
+              <p class="m-0 text-sm font-semibold text-slate-800">Generando documento...</p>
+              <p class="m-0 mt-1 text-sm text-slate-500">Esto puede tardar unos segundos.</p>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-white px-6 py-4">
+      <!-- Algunos navegadores no muestran PDFs dentro de un iframe; la descarga siempre es el plan B -->
+      <p class="m-0 mr-auto flex items-center gap-2 text-xs text-slate-500">
+        @if (pdfUrl()) {
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          ¿No se ve la vista previa? Usa «Descargar PDF».
+        }
+      </p>
+
+      <p-button label="Cerrar" [outlined]="true" severity="secondary" (onClick)="cerrarModal()" />
+      <p-button
+        label="Descargar PDF"
+        icon="pi pi-download"
+        [disabled]="!pdfUrl()"
+        (onClick)="descargarPdf()"
+      />
+    </footer>
+  </section>
+</div>

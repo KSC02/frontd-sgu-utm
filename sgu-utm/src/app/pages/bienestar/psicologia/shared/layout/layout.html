@@ -1,0 +1,27 @@
+<div class="dashboard-shell min-h-screen flex">
+  <!-- MENÚ LATERAL -->
+  <app-sidebar
+    [config]="config"
+    [colapsado]="colapsado()"
+    [tituloPerfil]="tituloPerfil()"
+    (cerrar)="cerrarSiEsMovil()"
+  />
+
+  <!-- FONDO OSCURO DEL OVERLAY MÓVIL (oculto por CSS en escritorio) -->
+  @if (!colapsado()) {
+    <button class="sidebar-backdrop" type="button" (click)="colapsado.set(true)" aria-label="Cerrar menú"></button>
+  }
+
+  <main class="main-content flex-1 min-h-screen overflow-y-auto">
+    <!-- BARRA SUPERIOR -->
+    <app-topbar
+      [cabecera]="config.cabecera"
+      [sidebarAbierto]="!colapsado()"
+      (alternarSidebar)="alternarSidebar()"
+      (cerrarSesion)="cerrarSesion()"
+    />
+
+    <!-- CONTENIDO DE LA PÁGINA -->
+    <section class="p-5 md:p-8"><router-outlet /></section>
+  </main>
+</div>

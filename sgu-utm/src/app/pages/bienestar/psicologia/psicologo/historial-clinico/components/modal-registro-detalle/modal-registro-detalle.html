@@ -1,0 +1,337 @@
+<!-- Plantilla reutilizable: etiqueta pequeña arriba y valor debajo -->
+<ng-template #campo let-etiqueta let-valor="valor">
+  <div>
+    <dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+      {{ etiqueta }}
+    </dt>
+    <dd class="m-0 mt-1 whitespace-pre-wrap text-sm font-medium text-slate-800">{{ valor }}</dd>
+  </div>
+</ng-template>
+
+<!-- Plantilla reutilizable: estado vacío de cualquier pestaña -->
+<ng-template #vacio let-mensaje>
+  <div
+    class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-white px-4 py-12 text-center"
+  >
+    <i class="pi pi-inbox text-3xl text-slate-300" aria-hidden="true"></i>
+    <p class="m-0 text-sm font-medium text-slate-500">{{ mensaje }}</p>
+  </div>
+</ng-template>
+
+<!-- Fondo oscuro: un clic fuera del panel cierra el modal -->
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+  (click)="cerrar.emit()"
+>
+  <section
+    class="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal-detalle"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="flex items-start justify-between gap-4 px-6 py-5">
+      <div class="flex items-center gap-3">
+        <span
+          class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-lg text-emerald-700"
+          aria-hidden="true"
+        >
+          <i class="pi pi-file-edit"></i>
+        </span>
+        <div>
+          <p class="m-0 text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+            Historia clínica
+          </p>
+          <h2 id="titulo-modal-detalle" class="m-0 mt-0.5 text-lg font-bold text-slate-800">
+            Detalle de consulta realizada
+          </h2>
+        </div>
+      </div>
+      <p-button
+        icon="pi pi-times"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        ariaLabel="Cerrar"
+        (onClick)="cerrar.emit()"
+      />
+    </header>
+
+    <!-- Solo la barra de pestañas va aquí; el contenido se pinta abajo según la pestaña activa -->
+    <p-tabs [value]="pestanaActiva()" (valueChange)="cambiarPestana($event)" [scrollable]="true">
+      <p-tablist>
+        @for (tab of pestanas; track tab.id) {
+          <p-tab [value]="tab.id">
+            <span class="flex items-center gap-2">
+              <i [class]="tab.icono" aria-hidden="true"></i>{{ tab.label }}
+            </span>
+          </p-tab>
+        }
+      </p-tablist>
+    </p-tabs>
+
+    <!-- Fondo gris muy suave para que las tarjetas blancas resalten -->
+    <div class="min-h-0 flex-1 overflow-y-auto bg-slate-50 p-6">
+      @if (pestanaActiva() === 'datos') {
+        <div class="flex flex-col gap-5">
+          <section class="rounded-xl border border-slate-200 bg-white p-5">
+            <h3
+              class="m-0 mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+            >
+              <i class="pi pi-info-circle text-emerald-500" aria-hidden="true"></i>
+              Información básica
+            </h3>
+            <dl class="m-0 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <ng-container
+                [ngTemplateOutlet]="campo"
+                [ngTemplateOutletContext]="{ $implicit: 'Fecha de consulta', valor: registro.fechaConsulta }"
+              />
+              <ng-container
+                [ngTemplateOutlet]="campo"
+                [ngTemplateOutletContext]="{ $implicit: 'Hora de consulta', valor: registro.horaConsulta || 'No registrada' }"
+              />
+              <ng-container
+                [ngTemplateOutlet]="campo"
+                [ngTemplateOutletContext]="{ $implicit: 'Profesional responsable', valor: registro.medico }"
+              />
+              <ng-container
+                [ngTemplateOutlet]="campo"
+                [ngTemplateOutletContext]="{ $implicit: 'Especialidad', valor: registro.especialidad }"
+              />
+            </dl>
+          </section>
+
+          <section class="rounded-xl border border-slate-200 bg-white p-5">
+            <h3
+              class="m-0 mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+            >
+              <i class="pi pi-clipboard text-emerald-500" aria-hidden="true"></i>
+              Detalle de la consulta
+            </h3>
+            <dl class="m-0 grid grid-cols-1 gap-5 md:grid-cols-2">
+              <ng-container
+                [ngTemplateOutlet]="campo"
+                [ngTemplateOutletContext]="{ $implicit: 'Motivo de consulta', valor: registro.motivoConsulta }"
+              />
+              <ng-container
+                [ngTemplateOutlet]="campo"
+                [ngTemplateOutletContext]="{ $implicit: 'Enfermedad o síntomas registrados', valor: registro.enfermedadSintomas }"
+              />
+            </dl>
+          </section>
+        </div>
+      }
+
+      @if (pestanaActiva() === 'revision') {
+        @if (!registro.revisionSistemas?.length) {
+          <ng-container
+            [ngTemplateOutlet]="vacio"
+            [ngTemplateOutletContext]="{ $implicit: 'No se registró información para esta sección.' }"
+          />
+        } @else {
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            @for (item of registro.revisionSistemas; track item.sistema) {
+              <!-- El borde izquierdo avisa de un vistazo qué sistemas salieron de lo normal -->
+              <article
+                class="rounded-xl border border-l-4 border-slate-200 bg-white p-4"
+                [class.border-l-emerald-500]="item.estado === 'Normal'"
+                [class.border-l-amber-400]="item.estado !== 'Normal'"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <h3 class="m-0 text-sm font-semibold text-slate-800">{{ item.sistema }}</h3>
+                  <p-tag
+                    [value]="item.estado"
+                    [severity]="item.estado === 'Normal' ? 'success' : 'warn'"
+                  />
+                </div>
+                @if (item.observaciones) {
+                  <p class="m-0 mt-3 whitespace-pre-wrap text-sm text-slate-600">
+                    {{ item.observaciones }}
+                  </p>
+                }
+              </article>
+            }
+          </div>
+        }
+      }
+
+      @if (pestanaActiva() === 'diagnosticos') {
+        @if (!registro.diagnosticos?.length && !registro.tratamientos?.length) {
+          <ng-container
+            [ngTemplateOutlet]="vacio"
+            [ngTemplateOutletContext]="{ $implicit: 'No se registraron diagnósticos ni tratamientos para esta consulta.' }"
+          />
+        } @else {
+          <div class="flex flex-col gap-6">
+            @if (registro.diagnosticos?.length) {
+              <section>
+                <h3
+                  class="m-0 mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+                >
+                  <i class="pi pi-search text-emerald-500" aria-hidden="true"></i> Diagnósticos
+                </h3>
+                <div class="flex flex-col gap-3">
+                  @for (dx of registro.diagnosticos; track dx.codigoCie10) {
+                    <article class="rounded-xl border border-slate-200 bg-white p-4">
+                      <div class="mb-2 flex flex-wrap gap-2">
+                        <p-tag [value]="dx.codigoCie10" severity="info" />
+                        <p-tag [value]="dx.tipo" severity="secondary" />
+                      </div>
+                      <h4 class="m-0 text-sm font-semibold text-slate-800">{{ dx.diagnostico }}</h4>
+                      @if (dx.observaciones || dx.tratamientoIndicado) {
+                        <dl class="m-0 mt-4 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+                          @if (dx.observaciones) {
+                            <ng-container
+                              [ngTemplateOutlet]="campo"
+                              [ngTemplateOutletContext]="{ $implicit: 'Observaciones', valor: dx.observaciones }"
+                            />
+                          }
+                          @if (dx.tratamientoIndicado) {
+                            <ng-container
+                              [ngTemplateOutlet]="campo"
+                              [ngTemplateOutletContext]="{ $implicit: 'Tratamiento indicado', valor: dx.tratamientoIndicado }"
+                            />
+                          }
+                        </dl>
+                      }
+                    </article>
+                  }
+                </div>
+              </section>
+            }
+
+            @if (registro.tratamientos?.length) {
+              <section>
+                <h3
+                  class="m-0 mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+                >
+                  <i class="pi pi-list-check text-emerald-500" aria-hidden="true"></i> Tratamiento
+                </h3>
+                <div class="flex flex-col gap-3">
+                  @for (tr of registro.tratamientos; track tr.medicamentoIntervencion) {
+                    <article class="rounded-xl border border-slate-200 bg-white p-4">
+                      <h4 class="m-0 text-sm font-semibold text-slate-800">
+                        {{ tr.medicamentoIntervencion }}
+                      </h4>
+                      <dl class="m-0 mt-4 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3">
+                        @if (tr.dosis) {
+                          <ng-container
+                            [ngTemplateOutlet]="campo"
+                            [ngTemplateOutletContext]="{ $implicit: 'Dosis', valor: tr.dosis }"
+                          />
+                        }
+                        @if (tr.frecuencia) {
+                          <ng-container
+                            [ngTemplateOutlet]="campo"
+                            [ngTemplateOutletContext]="{ $implicit: 'Frecuencia', valor: tr.frecuencia }"
+                          />
+                        }
+                        @if (tr.duracion) {
+                          <ng-container
+                            [ngTemplateOutlet]="campo"
+                            [ngTemplateOutletContext]="{ $implicit: 'Duración', valor: tr.duracion }"
+                          />
+                        }
+                        @if (tr.indicaciones) {
+                          <div class="sm:col-span-3">
+                            <ng-container
+                              [ngTemplateOutlet]="campo"
+                              [ngTemplateOutletContext]="{ $implicit: 'Indicaciones', valor: tr.indicaciones }"
+                            />
+                          </div>
+                        }
+                        @if (tr.observaciones) {
+                          <div class="sm:col-span-3">
+                            <ng-container
+                              [ngTemplateOutlet]="campo"
+                              [ngTemplateOutletContext]="{ $implicit: 'Observaciones', valor: tr.observaciones }"
+                            />
+                          </div>
+                        }
+                      </dl>
+                    </article>
+                  }
+                </div>
+              </section>
+            }
+          </div>
+        }
+      }
+
+      @if (pestanaActiva() === 'receta') {
+        @if (!registro.receta?.length) {
+          <ng-container
+            [ngTemplateOutlet]="vacio"
+            [ngTemplateOutletContext]="{ $implicit: 'No se registró receta para esta consulta.' }"
+          />
+        } @else {
+          <div class="flex flex-col gap-3">
+            @for (med of registro.receta; track med.medicamento) {
+              <article class="rounded-xl border border-slate-200 bg-white p-4">
+                <div class="flex items-center gap-3">
+                  <span
+                    class="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700"
+                    aria-hidden="true"
+                  >
+                    <i class="pi pi-heart-fill"></i>
+                  </span>
+                  <h3 class="m-0 text-sm font-semibold text-slate-800">{{ med.medicamento }}</h3>
+                </div>
+                <dl class="m-0 mt-4 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+                  @if (med.presentacion) {
+                    <ng-container
+                      [ngTemplateOutlet]="campo"
+                      [ngTemplateOutletContext]="{ $implicit: 'Presentación', valor: med.presentacion }"
+                    />
+                  }
+                  @if (med.dosis) {
+                    <ng-container
+                      [ngTemplateOutlet]="campo"
+                      [ngTemplateOutletContext]="{ $implicit: 'Dosis', valor: med.dosis }"
+                    />
+                  }
+                  @if (med.frecuencia) {
+                    <ng-container
+                      [ngTemplateOutlet]="campo"
+                      [ngTemplateOutletContext]="{ $implicit: 'Frecuencia', valor: med.frecuencia }"
+                    />
+                  }
+                  @if (med.duracion) {
+                    <ng-container
+                      [ngTemplateOutlet]="campo"
+                      [ngTemplateOutletContext]="{ $implicit: 'Duración', valor: med.duracion }"
+                    />
+                  }
+                  @if (med.viaAdministracion) {
+                    <ng-container
+                      [ngTemplateOutlet]="campo"
+                      [ngTemplateOutletContext]="{ $implicit: 'Vía de administración', valor: med.viaAdministracion }"
+                    />
+                  }
+                  @if (med.indicaciones) {
+                    <div class="sm:col-span-2 lg:col-span-3">
+                      <ng-container
+                        [ngTemplateOutlet]="campo"
+                        [ngTemplateOutletContext]="{ $implicit: 'Indicaciones', valor: med.indicaciones }"
+                      />
+                    </div>
+                  }
+                </dl>
+              </article>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <footer class="flex justify-end border-t border-slate-100 bg-white px-6 py-4">
+      <p-button
+        label="Cerrar"
+        icon="pi pi-times"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="cerrar.emit()"
+      />
+    </footer>
+  </section>
+</div>

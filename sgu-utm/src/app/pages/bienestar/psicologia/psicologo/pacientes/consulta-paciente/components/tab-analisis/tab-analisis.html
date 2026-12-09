@@ -1,0 +1,122 @@
+<section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <header class="flex items-center gap-3 px-6 pt-6">
+    <span
+      class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+      aria-hidden="true"
+    >
+      <i class="pi pi-sitemap"></i>
+    </span>
+    <div>
+      <h2 class="m-0 text-base font-bold text-slate-800">Análisis clínico</h2>
+      <p class="m-0 mt-0.5 text-sm text-slate-500">
+        Evaluación de funciones psíquicas, exploración mental y recomendaciones.
+      </p>
+    </div>
+  </header>
+
+  <form [formGroup]="form" class="flex flex-col gap-8 p-6">
+    <section aria-labelledby="titulo-funciones">
+      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h3
+          id="titulo-funciones"
+          class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+        >
+          <i class="pi pi-list-check text-emerald-500" aria-hidden="true"></i> Funciones psíquicas
+        </h3>
+        <span class="text-xs text-slate-400">Todas son obligatorias</span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        @for (fn of funciones; track fn.control) {
+          <!-- Se evalúa una sola vez por tarjeta en lugar de repetir la llamada en cada clase -->
+          @let invalido = campoInvalido(fn.control);
+
+          <!-- Clases en pares excluyentes: si ambas coexisten, gana la que esté después en el CSS, no en el HTML -->
+          <div
+            class="flex flex-col gap-3 rounded-xl border p-4 transition"
+            [class.border-slate-200]="!invalido"
+            [class.bg-slate-50]="!invalido"
+            [class.border-red-300]="invalido"
+            [class.bg-red-50]="invalido"
+          >
+            <span [id]="'funcion-' + fn.control" class="etiqueta-campo">{{ fn.titulo }}</span>
+
+            <p-selectbutton
+              [options]="fn.opciones"
+              [formControlName]="fn.control"
+              [ariaLabelledBy]="'funcion-' + fn.control"
+            />
+
+            @if (invalido) {
+              <small role="alert" class="flex items-center gap-1.5 text-xs font-medium text-red-600">
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Selecciona una opción.
+              </small>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <section
+      aria-labelledby="titulo-exploracion"
+      class="flex flex-col gap-5 border-t border-slate-100 pt-8"
+    >
+      <h3
+        id="titulo-exploracion"
+        class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+      >
+        <i class="pi pi-comment text-emerald-500" aria-hidden="true"></i> Exploración y recomendaciones
+      </h3>
+
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for="analisis-mental" class="etiqueta-campo">
+            Exploración del estado mental (opcional)
+          </label>
+          <textarea
+            pTextarea
+            id="analisis-mental"
+            rows="5"
+            class="w-full"
+            formControlName="exploracionEstadoMental"
+            placeholder="Describa la exploración del estado mental..."
+          ></textarea>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="analisis-recomendaciones" class="etiqueta-campo">
+            Recomendaciones (opcional)
+          </label>
+          <textarea
+            pTextarea
+            id="analisis-recomendaciones"
+            rows="5"
+            class="w-full"
+            formControlName="recomendaciones"
+            placeholder="Ingrese las recomendaciones..."
+          ></textarea>
+        </div>
+      </div>
+    </section>
+  </form>
+
+  <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-6 py-4">
+    <!-- El contenedor existe siempre para que el lector de pantalla anuncie el mensaje cuando aparece -->
+    <div role="status" aria-live="polite" class="mr-auto w-full sm:w-auto">
+      @if (mensajeExito(); as msg) {
+        <p class="m-0 flex items-center gap-2 text-sm font-medium text-emerald-700">
+          <i class="pi pi-check-circle" aria-hidden="true"></i>{{ msg }}
+        </p>
+      }
+    </div>
+
+    <p-button label="Cancelar" [outlined]="true" severity="secondary" (onClick)="cancelar()" />
+    <p-button label="Limpiar" icon="pi pi-eraser" [outlined]="true" severity="secondary" (onClick)="limpiar()" />
+    <p-button
+      [label]="guardando() ? 'Guardando...' : 'Guardar análisis'"
+      [icon]="guardando() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+      [disabled]="guardando()"
+      (onClick)="guardar()"
+    />
+  </footer>
+</section>

@@ -1,0 +1,362 @@
+@if (test) {
+  <div class="mx-auto flex max-w-6xl flex-col gap-6">
+    <header class="flex items-center gap-3">
+      <span
+        class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-lg text-emerald-700"
+        aria-hidden="true"
+      >
+        <i class="pi pi-file-edit"></i>
+      </span>
+      <div>
+        <p class="m-0 text-xs font-medium uppercase tracking-wider text-slate-500">Evaluación asignada</p>
+        <h1 class="m-0 text-2xl font-bold text-slate-800">{{ test.nombre }}</h1>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <!-- Panel lateral: avance y pasos por sección; queda a la vista mientras se recorren las preguntas -->
+      <aside class="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Tu avance">
+          <div class="flex items-center gap-4">
+            <!-- Anillo de avance: el degradado cónico se calcula con el porcentaje, sin depender de estilos externos -->
+            <div
+              class="grid size-20 shrink-0 place-items-center rounded-full"
+              role="progressbar"
+              aria-label="Avance de la evaluación"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="porcentaje()"
+              [style.background]="'conic-gradient(#10b981 ' + porcentaje() + '%, #e2e8f0 0)'"
+            >
+              <span
+                class="grid size-[3.75rem] place-items-center rounded-full bg-white text-base font-bold tabular-nums text-slate-800"
+              >
+                {{ porcentaje() }}%
+              </span>
+            </div>
+
+            <div>
+              <p class="m-0 text-xs font-bold uppercase tracking-wider text-slate-500">Tu avance</p>
+              <p class="m-0 mt-1 text-sm text-slate-500">
+                <strong class="font-semibold tabular-nums text-slate-800">
+                  {{ progreso().hechas }} de {{ progreso().total }}
+                </strong>
+                respondidas
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pasos: solo en tests divididos en secciones -->
+        @if (secciones().length > 0) {
+          <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Secciones">
+            <h2 class="m-0 mb-4 text-xs font-bold uppercase tracking-wider text-slate-500">Secciones</h2>
+
+            <ol class="m-0 flex list-none flex-col p-0">
+              @for (seccion of secciones(); track seccion.desde; let i = $index; let ultima = $last) {
+                <!-- Se evalúa una vez por sección en lugar de repetir la comparación en cada clase -->
+                @let actual = i === indiceSeccion();
+                @let hecha = i < indiceSeccion();
+
+                <li
+                  class="relative flex items-start gap-3"
+                  [class.pb-5]="!ultima"
+                  [attr.aria-current]="actual ? 'step' : null"
+                >
+                  <!-- Línea que une una sección con la siguiente; la última no la lleva -->
+                  @if (!ultima) {
+                    <span
+                      class="absolute bottom-0 left-3.5 top-8 w-px -translate-x-1/2 bg-slate-200"
+                      aria-hidden="true"
+                    ></span>
+                  }
+
+                  <span
+                    class="relative z-10 grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold"
+                    [class]="
+                      actual
+                        ? 'bg-emerald-600 text-white'
+                        : hecha
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-slate-100 text-slate-500'
+                    "
+                  >
+                    @if (hecha) {
+                      <i class="pi pi-check text-[10px]" aria-hidden="true"></i>
+                      <span class="sr-only">Completada</span>
+                    } @else {
+                      {{ i + 1 }}
+                    }
+                  </span>
+
+                  <span class="pt-1 text-sm" [class]="actual ? 'font-semibold text-slate-800' : 'text-slate-500'">
+                    {{ seccion.titulo }}
+                  </span>
+                </li>
+              }
+            </ol>
+          </section>
+        }
+
+        <p class="m-0 flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-500">
+          <i class="pi pi-lock mt-0.5 text-slate-400" aria-hidden="true"></i>
+          Tus respuestas son confidenciales y orientativas.
+        </p>
+      </aside>
+
+      <!-- Es un div y no un main: el layout de la aplicación ya tiene el suyo -->
+      <div class="min-w-0">
+        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div class="flex flex-col gap-6 p-6">
+            <!-- Instrucciones: solo al inicio del test -->
+            @if (test.instrucciones && indiceSeccion() === 0) {
+              <div class="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
+                <i class="pi pi-info-circle mt-0.5 text-blue-600" aria-hidden="true"></i>
+                <div>
+                  <p class="m-0 text-xs font-bold uppercase tracking-wider text-blue-800">Instrucciones</p>
+                  <p class="m-0 mt-1 whitespace-pre-wrap text-sm text-blue-900">{{ test.instrucciones }}</p>
+                </div>
+              </div>
+            }
+
+            <!-- Título e indicación de la sección actual, solo en tests con secciones -->
+            @if (seccionActual(); as seccion) {
+              <div class="border-b border-slate-100 pb-5">
+                <p class="m-0 text-xs font-bold uppercase tracking-wider text-emerald-700">
+                  Sección {{ indiceSeccion() + 1 }} de {{ secciones().length }}
+                </p>
+                <h2 class="m-0 mt-1 text-lg font-bold text-slate-800">{{ seccion.titulo }}</h2>
+                @if (seccion.descripcion) {
+                  <p class="m-0 mt-1 text-sm text-slate-500">{{ seccion.descripcion }}</p>
+                }
+              </div>
+            }
+
+            <!-- Aviso cuando el test se cerró por una regla de cierre anticipado -->
+            @if (mensajeCierre(); as mensaje) {
+              <div
+                role="status"
+                class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
+              >
+                <i class="pi pi-exclamation-circle mt-0.5" aria-hidden="true"></i>
+                <span>{{ mensaje }}</span>
+              </div>
+            }
+
+            <!-- Preguntas de la pantalla actual -->
+            <div class="flex flex-col gap-4">
+              @for (pregunta of preguntasPantalla(); track pregunta.id) {
+                @let horizontal = pregunta.disposicion === 'horizontal';
+
+                <article class="rounded-xl border border-slate-200 bg-slate-50 p-5">
+                  <header class="flex items-start gap-3">
+                    <span
+                      class="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-sm font-bold tabular-nums text-emerald-800"
+                      aria-hidden="true"
+                    >
+                      {{ pregunta.id }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <h3 [id]="'pregunta-' + pregunta.id" class="m-0 break-words text-base font-semibold text-slate-800">
+                        <span class="sr-only">Pregunta {{ pregunta.id }}: </span>{{ pregunta.texto }}
+                      </h3>
+                      @if (pregunta.descripcion) {
+                        <p class="m-0 mt-1 text-sm text-slate-500">{{ pregunta.descripcion }}</p>
+                      }
+                    </div>
+                    @if (pregunta.requerida === false) {
+                      <span class="shrink-0 rounded-full bg-slate-200/70 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                        Opcional
+                      </span>
+                    }
+                  </header>
+
+                  <div class="mt-4">
+                    @switch (pregunta.tipoRespuesta) {
+                      <!-- Texto libre -->
+                      @case ('texto') {
+                        <textarea
+                          #caja
+                          class="min-h-28 w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                          placeholder="Escribe tu respuesta aquí..."
+                          [attr.aria-labelledby]="'pregunta-' + pregunta.id"
+                          [value]="textos()[pregunta.id] ?? ''"
+                          (input)="escribir(pregunta.id, caja.value)"
+                        ></textarea>
+                      }
+
+                      <!-- Casillas: se pueden marcar varias -->
+                      @case ('checkbox') {
+                        <div
+                          role="group"
+                          [attr.aria-labelledby]="'pregunta-' + pregunta.id"
+                          class="flex flex-col gap-2"
+                          [class]="horizontal ? 'sm:flex-row sm:flex-wrap' : ''"
+                        >
+                          <p class="m-0 w-full text-xs text-slate-500">Selecciona todas las opciones que correspondan.</p>
+                          @for (opcion of pregunta.opciones; track opcion.id) {
+                            @let marcada = estaMarcada(pregunta, opcion);
+
+                            <!-- Clases en pares excluyentes: si coexisten dos del mismo grupo, gana la del CSS y no la del HTML -->
+                            <label
+                              class="flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-emerald-500"
+                              [class]="
+                                (horizontal ? 'sm:flex-1 sm:basis-36 ' : '') +
+                                (marcada
+                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50')
+                              "
+                            >
+                              <!-- El input nativo queda oculto a la vista pero sigue siendo accesible con teclado y lector de pantalla -->
+                              <input
+                                class="sr-only"
+                                type="checkbox"
+                                [checked]="marcada"
+                                (change)="alternar(pregunta, opcion)"
+                              />
+                              <span
+                                class="grid size-5 shrink-0 place-items-center rounded-md border-2 transition"
+                                [class]="
+                                  marcada
+                                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                                    : 'border-slate-300 bg-white text-transparent'
+                                "
+                                aria-hidden="true"
+                              >
+                                <i class="pi pi-check text-[9px]"></i>
+                              </span>
+                              <span>{{ opcion.texto }}</span>
+                            </label>
+                          }
+                        </div>
+                      }
+
+                      <!-- Opción única -->
+                      @default {
+                        <div
+                          role="radiogroup"
+                          [attr.aria-labelledby]="'pregunta-' + pregunta.id"
+                          class="flex flex-col gap-2"
+                          [class]="horizontal ? 'sm:flex-row sm:flex-wrap' : ''"
+                        >
+                          @for (opcion of pregunta.opciones; track opcion.id) {
+                            @let elegida = elecciones()[pregunta.id] === opcion.id;
+
+                            <label
+                              class="flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-emerald-500"
+                              [class]="
+                                (horizontal ? 'sm:flex-1 sm:basis-36 ' : '') +
+                                (elegida
+                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50')
+                              "
+                            >
+                              <input
+                                class="sr-only"
+                                type="radio"
+                                [name]="'pregunta-' + pregunta.id"
+                                [checked]="elegida"
+                                (change)="elegir(pregunta.id, opcion)"
+                              />
+                              <span
+                                class="grid size-5 shrink-0 place-items-center rounded-full border-2 transition"
+                                [class]="
+                                  elegida
+                                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                                    : 'border-slate-300 bg-white text-transparent'
+                                "
+                                aria-hidden="true"
+                              >
+                                <i class="pi pi-check text-[9px]"></i>
+                              </span>
+                              <span>{{ opcion.texto }}</span>
+                            </label>
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
+
+                  <!-- Campo de texto asociado a la pregunta (ej. describa brevemente) -->
+                  @if (pregunta.textoAdicional) {
+                    <div class="mt-4 flex flex-col gap-1.5 border-t border-slate-200 pt-4">
+                      <label
+                        [for]="'adicional-' + pregunta.id"
+                        class="text-xs font-semibold uppercase tracking-wider text-slate-500"
+                      >
+                        {{ pregunta.textoAdicional }}
+                      </label>
+                      <textarea
+                        #cajaExtra
+                        [id]="'adicional-' + pregunta.id"
+                        class="min-h-24 w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                        [value]="textos()[pregunta.id] ?? ''"
+                        (input)="escribir(pregunta.id, cajaExtra.value)"
+                      ></textarea>
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          </div>
+
+          <!-- Navegación: Siguiente entre secciones y Entregar en la última; queda fija al borde para no bajar hasta el final -->
+          <footer
+            class="sticky bottom-0 z-10 flex flex-col gap-3 rounded-b-2xl border-t border-slate-100 bg-white/95 px-6 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                class="inline-flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+                (click)="volver()"
+              >
+                <i class="pi pi-times text-xs" aria-hidden="true"></i> Cancelar
+              </button>
+
+              <!-- Pista cuando faltan obligatorias; en la última sección, aviso de que entregar es definitivo -->
+              @if (!esUltima() && !seccionLista()) {
+                <span class="text-xs text-slate-500">Responde las preguntas obligatorias para continuar.</span>
+              } @else if (esUltima() && !completo()) {
+                <span class="text-xs text-slate-500">Responde todas las preguntas obligatorias para entregar.</span>
+              } @else if (esUltima()) {
+                <span class="text-xs text-slate-500">Al entregar, no podrás volver a abrir esta evaluación.</span>
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              @if (indiceSeccion() > 0) {
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+                  (click)="anterior()"
+                >
+                  <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i> Anterior
+                </button>
+              }
+
+              @if (!esUltima()) {
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-emerald-600"
+                  [disabled]="!seccionLista()"
+                  (click)="siguiente()"
+                >
+                  Siguiente <i class="pi pi-arrow-right text-xs" aria-hidden="true"></i>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-emerald-600"
+                  [disabled]="!completo()"
+                  (click)="entregar()"
+                >
+                  <i class="pi pi-send text-xs" aria-hidden="true"></i> Entregar
+                </button>
+              }
+            </div>
+          </footer>
+        </section>
+      </div>
+    </div>
+  </div>
+}

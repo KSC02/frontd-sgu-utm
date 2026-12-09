@@ -1,0 +1,239 @@
+<p-toast position="top-right" />
+
+<main class="flex min-h-full flex-col gap-6 p-4 md:p-8">
+  <header class="flex items-center gap-3">
+    <div class="grid size-11 place-items-center rounded-xl bg-emerald-50 text-lg text-emerald-700">
+      <i class="pi pi-calendar-plus"></i>
+    </div>
+    <div>
+      <h1 class="m-0 text-xl font-bold uppercase tracking-wide text-emerald-800">Agendar citas</h1>
+    </div>
+  </header>
+
+  <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm md:p-7">
+    <h2
+      class="mb-4 flex items-center gap-2 border-b border-gray-100 pb-3 text-lg font-bold text-emerald-800"
+    >
+      <i class="pi pi-user"></i> Datos del paciente
+    </h2>
+    <div class="relative flex flex-col gap-2">
+      <label for="busqueda-paciente" class="text-sm font-semibold text-gray-700"
+        >Búsqueda de paciente</label
+      >
+      <div
+        class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-300 bg-gray-50 px-3 focus-within:border-emerald-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-100"
+      >
+        <i class="pi pi-search text-gray-400"></i>
+        <input
+          pInputText
+          id="busqueda-paciente"
+          class="w-full border-0 bg-transparent text-sm outline-none"
+          placeholder="Escribe nombre o cédula..."
+          [ngModel]="terminoBusqueda()"
+          (ngModelChange)="onBusquedaInput($event)"
+          (focus)="onFocoBusqueda()"
+          (blur)="ocultarSugerenciasConDelay()"
+          autocomplete="off"
+        />
+        @if (pacienteSeleccionado()) {
+          <i class="pi pi-check-circle text-emerald-600"></i>
+        }
+      </div>
+      @if (mostrarSugerencias() && sugerencias().length > 0) {
+        <ul
+          class="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 list-none overflow-auto rounded-lg border border-gray-200 bg-white p-1 shadow-xl"
+        >
+          @for (paciente of sugerencias(); track paciente.id) {
+            <li
+              class="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 hover:bg-emerald-50"
+              (click)="seleccionarPaciente(paciente)"
+            >
+              <span
+                class="grid size-9 place-items-center rounded-full bg-emerald-100 font-bold text-emerald-800"
+                >{{ paciente.nombre.charAt(0) }}</span
+              >
+              <span
+                ><strong class="block text-sm text-gray-800">{{ paciente.nombre }}</strong
+                ><small class="text-xs text-gray-500">{{ paciente.cedula }}</small></span
+              >
+            </li>
+          }
+        </ul>
+      } @else if (
+        mostrarSugerencias() && terminoBusqueda().trim().length > 0 && sugerencias().length === 0
+      ) {
+        <div
+          class="absolute left-0 right-0 top-full z-20 mt-1 rounded-lg border border-gray-200 bg-white p-4 text-sm text-gray-500 shadow-lg"
+        >
+          No se encontraron pacientes de prueba.
+        </div>
+      }
+    </div>
+
+    <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="flex flex-col gap-2">
+        <label for="cedula-paciente" class="text-sm font-semibold text-gray-700">Cédula</label>
+        <input
+          pInputText
+          id="cedula-paciente"
+          class="w-full"
+          [ngModel]="form.cedula"
+          (ngModelChange)="onCedulaChange($event)"
+          placeholder="Ej.: 1312345678"
+        />
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="nombre-paciente" class="text-sm font-semibold text-gray-700">Paciente</label>
+        <input
+          pInputText
+          id="nombre-paciente"
+          class="w-full"
+          [value]="form.nombrePaciente"
+          readonly
+          placeholder="Se completa al seleccionar"
+        />
+      </div>
+    </div>
+
+    <h2
+      class="mb-4 mt-7 flex items-center gap-2 border-b border-gray-100 pb-3 text-lg font-bold text-emerald-800"
+    >
+      <i class="pi pi-clipboard"></i> Detalles de la cita
+    </h2>
+    <div class="flex flex-col gap-2">
+      <label for="modalidad" class="text-sm font-semibold text-gray-700">Modalidad</label>
+      <p-selectbutton
+        inputId="modalidad"
+        [options]="modalidades"
+        optionLabel="label"
+        optionValue="value"
+        [(ngModel)]="form.modalidad"
+      />
+    </div>
+    <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="flex flex-col gap-2">
+        <label for="especialidad" class="text-sm font-semibold text-gray-700">Especialidad</label>
+        <p-select
+          inputId="especialidad"
+          [options]="especialidades"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="form.especialidad"
+          styleClass="w-full"
+          appendTo="body"
+        />
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="profesional" class="text-sm font-semibold text-gray-700">Profesional</label>
+        <p-select
+          inputId="profesional"
+          [options]="profesionales"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="form.medico"
+          styleClass="w-full"
+          appendTo="body"
+        />
+      </div>
+    </div>
+
+    <h2
+      class="mb-4 mt-7 flex items-center gap-2 border-b border-gray-100 pb-3 text-lg font-bold text-emerald-800"
+    >
+      <i class="pi pi-calendar"></i> Fecha y hora
+    </h2>
+    <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+      <div class="flex flex-col gap-2">
+        <label for="fecha-cita" class="text-sm font-semibold text-gray-700">Fecha</label>
+        <p-datepicker
+          inputId="fecha-cita"
+          [ngModel]="fechaSeleccionada()"
+          (ngModelChange)="onFechaChange($event)"
+          [minDate]="fechaMinima"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          iconDisplay="input"
+          styleClass="w-full"
+          appendTo="body"
+        />
+        @if (fechaFormateada()) {
+          <span
+            class="inline-flex w-fit items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold capitalize text-emerald-800"
+            ><i class="pi pi-calendar"></i>{{ fechaFormateada() }}</span
+          >
+        }
+      </div>
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-sm font-semibold text-gray-700">Hora</span>
+          @if (fechaIso()) {
+            <p-tag
+              [value]="totalDisponibles() + ' de ' + totalHorarios() + ' libres'"
+              [severity]="totalDisponibles() <= 2 ? 'warn' : 'success'"
+            />
+          }
+        </div>
+        @if (!fechaIso()) {
+          <p
+            class="m-0 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-3 text-sm text-gray-500"
+          >
+            Elige una fecha para consultar los horarios.
+          </p>
+        } @else {
+          <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            @for (slot of horariosConEstado(); track slot.hora) {
+              <p-button
+                [label]="slot.hora"
+                [icon]="slot.disponible ? undefined : 'pi pi-lock'"
+                [severity]="hora() === slot.hora ? 'success' : 'secondary'"
+                [outlined]="hora() !== slot.hora"
+                [disabled]="!slot.disponible"
+                styleClass="w-full"
+                [ariaLabel]="slot.hora + (slot.disponible ? ', disponible' : ', reservada')"
+                (onClick)="seleccionarHora(slot)"
+              />
+            }
+          </div>
+          @if (totalDisponibles() === 0) {
+            <p class="m-0 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              <i class="pi pi-info-circle"></i>No hay horas libres. Prueba otra fecha.
+            </p>
+          }
+        }
+      </div>
+    </div>
+
+    @if (resumenListo()) {
+      <div
+        class="mt-5 flex items-center gap-3 rounded-xl border border-dashed border-amber-400 bg-emerald-50 p-4"
+      >
+        <div class="grid size-11 shrink-0 place-items-center rounded-lg bg-emerald-700 text-white">
+          <i class="pi pi-calendar-check"></i>
+        </div>
+        <div class="flex flex-col gap-1">
+          <strong class="text-sm text-gray-800">{{ form.nombrePaciente }}</strong>
+          <span class="text-xs text-gray-600">{{ form.especialidad }} · {{ form.medico }}</span>
+          <span class="text-xs capitalize text-gray-600"
+            >{{ fechaFormateada() }} · {{ hora() }} · {{ form.modalidad }}</span
+          >
+        </div>
+      </div>
+    }
+    <div class="mt-6 flex flex-col-reverse justify-end gap-3 sm:flex-row">
+      <p-button
+        label="Limpiar"
+        icon="pi pi-eraser"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="limpiar()"
+      />
+      <p-button
+        label="Guardar cita"
+        icon="pi pi-check"
+        severity="success"
+        (onClick)="guardar()"
+        [disabled]="!resumenListo()"
+      />
+    </div>
+  </section>
+</main>

@@ -1,0 +1,172 @@
+<main class="min-h-screen bg-slate-50 px-4 py-6 md:px-8">
+  <!-- Ancho limitado para que la tabla no se estire en pantallas grandes -->
+  <div class="mx-auto flex max-w-7xl flex-col gap-6">
+    <header class="flex items-center gap-3">
+      <span
+        class="grid size-11 place-items-center rounded-xl bg-emerald-100 text-lg text-emerald-700"
+        aria-hidden="true"
+      >
+        <i class="pi pi-user-plus"></i>
+      </span>
+      <div>
+        <h1 class="m-0 text-2xl font-bold text-slate-800">Gestión de atención</h1>
+      </div>
+    </header>
+
+    <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <header
+        class="flex flex-col gap-4 px-6 pt-6 md:flex-row md:items-center md:justify-between"
+      >
+        <div class="flex items-center gap-3">
+          <span
+            class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+            aria-hidden="true"
+          >
+            <i class="pi pi-check"></i>
+          </span>
+          <div>
+            <h2 class="m-0 text-base font-bold text-slate-800">Pacientes preparados</h2>
+            <p class="m-0 mt-0.5 text-sm text-slate-500">
+              Estudiantes derivados y listos para atención psicológica.
+            </p>
+          </div>
+        </div>
+
+        <!-- El filtro se delega a la tabla directamente: no hace falta un método en el TS -->
+        <div class="w-full md:w-72">
+          <label for="buscar-preparado" class="sr-only">Buscar por nombre o cédula</label>
+          <p-iconfield class="block">
+            <p-inputicon class="pi pi-search" />
+            <input
+              #buscador
+              pInputText
+              id="buscar-preparado"
+              type="text"
+              class="w-full"
+              placeholder="Buscar por nombre o cédula..."
+              autocomplete="off"
+              (input)="tabla.filterGlobal(buscador.value, 'contains')"
+            />
+          </p-iconfield>
+        </div>
+      </header>
+
+      <div class="p-6 pt-4">
+        <p-table
+          #tabla
+          [value]="listaVista()"
+          dataKey="id"
+          [loading]="cargando()"
+          [paginator]="true"
+          [rows]="8"
+          [rowsPerPageOptions]="opcionesPorPagina"
+          paginatorDropdownAppendTo="body"
+          paginatorStyleClass="text-sm"
+          [globalFilterFields]="['nombre', 'cedula']"
+          [rowHover]="true"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} registros"
+          [tableStyle]="{ 'min-width': '60rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              @for (columna of columnas; track columna) {
+                <th
+                  class="whitespace-nowrap bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500"
+                  [class.text-center]="$last"
+                >
+                  {{ columna }}
+                </th>
+              }
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-fila>
+            <tr class="text-sm">
+              <td class="tabular-nums text-slate-600">{{ fila.cedula }}</td>
+
+              <td>
+                <div class="flex min-w-44 items-center gap-3">
+                  <span
+                    class="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-sm font-bold uppercase text-emerald-800"
+                    aria-hidden="true"
+                  >
+                    {{ fila.nombre.charAt(0) }}
+                  </span>
+                  <span class="font-semibold text-slate-800">{{ fila.nombre }}</span>
+                </div>
+              </td>
+
+              <!-- Texto largo recortado a 2 líneas; el título nativo muestra el completo al pasar el mouse -->
+              <td class="max-w-64">
+                <p class="m-0 line-clamp-2 text-xs text-slate-500" [title]="fila.observacion">
+                  {{ fila.observacion }}
+                </p>
+              </td>
+
+              <td>
+                <p-tag
+                  [value]="fila.modalidad"
+                  [icon]="fila.modalidad === 'Virtual' ? 'pi pi-wifi' : 'pi pi-building'"
+                  [severity]="fila.modalidad === 'Virtual' ? 'success' : 'info'"
+                  [rounded]="true"
+                  styleClass="text-xs"
+                />
+              </td>
+
+              <td>
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-700"
+                >
+                  <i class="pi pi-clock text-[10px]" aria-hidden="true"></i>{{ fila.hora }}
+                </span>
+              </td>
+
+              <td>
+                <!-- La emergencia lleva ícono además del color, para no depender solo del rojo -->
+                <p-tag
+                  [value]="fila.estado"
+                  [icon]="fila.esEmergencia ? 'pi pi-exclamation-triangle' : undefined"
+                  [severity]="fila.esEmergencia ? 'danger' : 'success'"
+                  [rounded]="true"
+                  styleClass="text-xs uppercase"
+                />
+              </td>
+
+              <td class="text-center">
+                <!-- Es navegación, así que va como enlace real: abre en pestaña nueva y lo entienden los lectores de pantalla -->
+                <a
+                  pButton
+                  size="small"
+                  class="whitespace-nowrap no-underline"
+                  [routerLink]="['/psicologia/pacientes/preparados', fila.id, 'consulta']"
+                  [attr.aria-label]="'Atender consulta de ' + fila.nombre"
+                >
+                  <i class="pi pi-arrow-circle-right" pButtonIcon></i>
+                  <span pButtonLabel>Atender consulta</span>
+                </a>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="7" class="py-14 text-center">
+                <span
+                  class="mx-auto mb-3 grid size-14 place-items-center rounded-full bg-slate-100 text-slate-400"
+                  aria-hidden="true"
+                >
+                  <i class="pi pi-inbox text-2xl"></i>
+                </span>
+                <strong class="block text-slate-800">No hay pacientes preparados</strong>
+                <p class="m-0 mt-1 text-sm text-slate-500">
+                  Prueba con otro término de búsqueda, o vuelve más tarde.
+                </p>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </section>
+  </div>
+</main>

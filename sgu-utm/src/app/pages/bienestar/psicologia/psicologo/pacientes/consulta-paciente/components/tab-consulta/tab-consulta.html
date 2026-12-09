@@ -1,0 +1,217 @@
+<p-toast position="top-right" />
+
+<div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
+
+  <!-- Encabezado -->
+  <div class="flex items-center gap-3 px-5 py-4 border-b border-gray-100">
+    <span class="size-10 shrink-0 flex items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+      <i class="pi pi-comments"></i>
+    </span>
+    <div>
+      <h2 class="m-0 text-lg font-bold text-gray-800">Registro de consulta</h2>
+      <p class="m-0 text-sm text-gray-500">Completa los datos de la sesión y los antecedentes relevantes del paciente.</p>
+    </div>
+  </div>
+
+  <!-- Datos de consulta -->
+  <section class="p-5">
+    <div class="flex items-center gap-2 mb-4">
+      <i class="pi pi-file-edit text-emerald-600"></i>
+      <h3 class="m-0 text-sm font-semibold text-gray-800">Datos de consulta</h3>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="flex flex-col gap-1.5 min-w-0">
+        <label for="grupoPrioritario" class="text-sm font-medium text-gray-700">Grupos prioritarios</label>
+        <p-select
+          inputId="grupoPrioritario"
+          [options]="grupos"
+          [(ngModel)]="form.grupoPrioritario"
+          placeholder="Seleccione los grupos prioritarios"
+          styleClass="w-full"
+          appendTo="body"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5 min-w-0">
+        <label for="semanasGestacion" class="text-sm font-medium text-gray-700">Semanas de gestación</label>
+        <input
+          id="semanasGestacion"
+          pInputText
+          type="number"
+          class="w-full"
+          [(ngModel)]="form.semanasGestacion"
+          [disabled]="!grupoRequiereGestacion()"
+          placeholder="Ingrese las semanas"
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5 mt-4">
+      <label for="motivoConsulta" class="text-sm font-medium text-gray-700">
+        Motivo de consulta <span class="text-red-600">*</span>
+      </label>
+      <textarea
+        id="motivoConsulta"
+        pTextarea
+        rows="3"
+        class="w-full resize-y"
+        [(ngModel)]="form.motivoConsulta"
+        placeholder="Describa el motivo principal de la consulta..."
+      ></textarea>
+      @if (errores().motivoConsulta) {
+        <small class="inline-flex items-center gap-1 text-xs font-medium text-red-600">
+          <i class="pi pi-exclamation-circle"></i>{{ errores().motivoConsulta }}
+        </small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1.5 mt-4">
+      <label for="enfermedadActual" class="text-sm font-medium text-gray-700">
+        Enfermedad o problema actual <span class="text-red-600">*</span>
+      </label>
+      <textarea
+        id="enfermedadActual"
+        pTextarea
+        rows="4"
+        class="w-full resize-y"
+        [(ngModel)]="form.enfermedadActual"
+        placeholder="Describa la situación actual del paciente..."
+      ></textarea>
+      @if (errores().enfermedadActual) {
+        <small class="inline-flex items-center gap-1 text-xs font-medium text-red-600">
+          <i class="pi pi-exclamation-circle"></i>{{ errores().enfermedadActual }}
+        </small>
+      }
+    </div>
+  </section>
+
+  <!-- Antecedentes -->
+  <section class="p-5 border-t border-gray-100">
+    <div class="flex items-center gap-2 mb-4">
+      <i class="pi pi-history text-emerald-600"></i>
+      <h3 class="m-0 text-sm font-semibold text-gray-800">Antecedentes</h3>
+    </div>
+
+    <!-- Formulario rápido -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.25fr_1.25fr_1fr_1fr_auto] items-end gap-3 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+      <div class="flex flex-col gap-1.5 min-w-0">
+        <label for="antecedente" class="text-sm font-medium text-gray-700">Antecedente</label>
+        <p-select
+          inputId="antecedente"
+          [options]="catalogoAntecedentes"
+          [(ngModel)]="nuevoAntecedente.antecedente"
+          placeholder="Seleccione un antecedente"
+          styleClass="w-full"
+          appendTo="body"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5 min-w-0">
+        <label for="descripcionAntecedente" class="text-sm font-medium text-gray-700">Descripción</label>
+        <input
+          id="descripcionAntecedente"
+          pInputText
+          type="text"
+          class="w-full"
+          [(ngModel)]="nuevoAntecedente.descripcion"
+          placeholder="Descripción adicional"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5 min-w-0">
+        <span id="etiquetaTipo" class="text-sm font-medium text-gray-700">Tipo</span>
+        <p-selectbutton
+          [options]="opcionesTipo"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          [ngModel]="nuevoAntecedente.tipo"
+          (ngModelChange)="onTipoAntecedenteChange($event)"
+          ariaLabelledBy="etiquetaTipo"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5 min-w-0">
+        <label for="parentesco" class="text-sm font-medium text-gray-700">Parentesco</label>
+        <p-select
+          inputId="parentesco"
+          [options]="parentescos"
+          [(ngModel)]="nuevoAntecedente.parentesco"
+          [disabled]="nuevoAntecedente.tipo !== 'Familiar'"
+          placeholder="Seleccione parentesco"
+          styleClass="w-full"
+          appendTo="body"
+        />
+      </div>
+
+      <p-button
+        icon="pi pi-plus"
+        ariaLabel="Agregar antecedente"
+        styleClass="w-full xl:w-auto bg-emerald-600 border-emerald-600 hover:bg-emerald-700 text-white"
+        (onClick)="agregarAntecedente()"
+      />
+    </div>
+
+    @if (errorAntecedente()) {
+      <div class="flex items-center gap-2 mt-3 px-3 py-2 text-sm font-medium text-red-800 bg-red-50 border border-red-200 rounded-lg">
+        <i class="pi pi-exclamation-circle"></i>{{ errorAntecedente() }}
+      </div>
+    }
+
+    <!-- Lista -->
+    <div class="mt-4 flex flex-col gap-2">
+      @if (tablaAntecedentes().length === 0) {
+        <div class="flex flex-col items-center gap-2 py-10 text-sm text-gray-500">
+          <i class="pi pi-inbox text-2xl text-gray-300"></i>
+          <span>No hay antecedentes registrados</span>
+        </div>
+      } @else {
+        @for (fila of tablaAntecedentes(); track fila.id) {
+          <div class="flex flex-wrap md:flex-nowrap items-center gap-3 px-4 py-3 border border-gray-200 rounded-lg transition-colors hover:bg-gray-50">
+            <p-tag
+              [value]="fila.tipo"
+              [icon]="fila.tipo === 'Familiar' ? 'pi pi-users' : 'pi pi-user'"
+              [severity]="fila.tipo === 'Familiar' ? 'info' : 'success'"
+              [rounded]="true"
+              styleClass="text-xs uppercase"
+            />
+
+            <div class="flex-1 min-w-0 basis-full md:basis-auto order-last md:order-none">
+              <strong class="block text-sm text-gray-800">{{ fila.antecedente }}</strong>
+              <p class="m-0 text-sm text-gray-500 truncate">{{ fila.descripcion }}</p>
+            </div>
+
+            @if (fila.parentesco !== '—') {
+              <p-tag [value]="fila.parentesco" severity="secondary" [rounded]="true" styleClass="text-xs" />
+            }
+
+            <p-button
+              icon="pi pi-trash"
+              severity="danger"
+              size="small"
+              [text]="true"
+              [rounded]="true"
+              ariaLabel="Eliminar antecedente"
+              (onClick)="eliminarAntecedente(fila.id)"
+            />
+          </div>
+        }
+      }
+    </div>
+  </section>
+
+  <!-- Acciones -->
+  <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 py-4 border-t border-gray-200 bg-gray-50">
+    <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="cancelar()" />
+    <p-button label="Limpiar" icon="pi pi-eraser" severity="secondary" [outlined]="true" (onClick)="limpiar()" />
+    <p-button
+      label="Guardar consulta"
+      icon="pi pi-check"
+      [loading]="guardando()"
+      styleClass="bg-emerald-600 border-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+      (onClick)="guardarConsulta()"
+    />
+  </div>
+
+</div>

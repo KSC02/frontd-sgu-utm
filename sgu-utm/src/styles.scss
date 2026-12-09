@@ -1,0 +1,250 @@
+/* You can add global styles to this file, and also import other style files */
+/* Tailwind CSS 4 */
+/* You can add global styles to this file, and also import other style files */
+/* =========================================================
+   /// SGU-UTM
+  /// Sistema de Gestión Universitaria
+  /// Bienestar Universitario - Psicología
+ ///  Estilos globales
+========================================================= */
+
+/* Tailwind CSS 4 */
+@use 'tailwindcss';
+
+/* PrimeIcons */
+@use "primeicons/primeicons.css";
+
+.etiqueta-campo {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+/* =========================================================
+   /// TOKENS DE COLOR — fuente única de verdad
+========================================================= */
+:root {
+    --verde: #059669; // emerald-600
+    --verde-fuerte: #047857;
+    --verde-brillo: #10b981;
+    --verde-suave: #ecfdf5;
+    --dorado: #f5b942;
+    --bg-page: #f7faf9;
+    --bg-card: #ffffff;
+    --border-soft: #e3efea;
+    --text-primary: #16241c;
+    --text-secondary: #64756c;
+    --text-muted: #94a3b8;
+
+    --success: #16a34a;
+    --warning: #f59e0b;
+    --danger: #dc2626;
+    --info: #2563eb;
+
+    --shadow-card: 0 10px 25px rgba(15, 23, 42, 0.08);
+    --shadow-hover: 0 15px 35px rgba(15, 23, 42, 0.12);
+    --radius-card: 1rem;
+}
+
+/* =========================================================
+   /// PUENTE HACIA TAILWIND 4 (@theme)
+   ///Estas variables generan las clases utilitarias
+   ///(bg-utm-green, text-text-primary, etc).
+   ///Todas apuntan a los tokens de arriba — no se
+   ///redefine ningún color nuevo acá.
+========================================================= */
+@theme {
+    --color-utm-green: var(--verde);
+    --color-utm-green-dark: var(--verde-fuerte);
+    --color-utm-green-light: var(--verde-suave);
+
+    --color-background: var(--bg-page);
+    --color-surface: var(--bg-card);
+    --color-card: var(--bg-card);
+
+    --color-text-primary: var(--text-primary);
+    --color-text-secondary: var(--text-secondary);
+    --color-text-muted: var(--text-muted);
+
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-danger: var(--danger);
+    --color-info: var(--info);
+
+    --shadow-card: var(--shadow-card);
+    --shadow-hover: var(--shadow-hover);
+    --radius-card: var(--radius-card);
+}
+
+/* =========================================================
+   /// TIPOGRAFÍA GLOBAL
+========================================================= */
+html {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+/* =========================================================
+  /// SCROLLBAR PERSONALIZADO
+========================================================= */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--verde);
+    border-radius: 20px;
+}
+
+/* =========================================================
+   /// COMPONENTES BASE
+========================================================= */
+
+.sgu-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border-soft);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-card);
+    transition: 0.3s ease;
+}
+
+.sgu-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+}
+
+.btn-utm {
+    background: var(--verde);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.btn-utm:hover {
+    background: var(--verde-fuerte);
+}
+
+.btn-outline-utm {
+    border: 2px solid var(--verde);
+    color: var(--verde);
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.btn-outline-utm:hover {
+    background: var(--verde-suave);
+}
+
+/* =========================================================
+   /// ANIMACIONES GENERALES
+========================================================= */
+.fade-in {
+    animation: fadeIn 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================================
+   /// UTILIDADES DEL SISTEMA
+========================================================= */
+.text-gradient-utm {
+    background: linear-gradient(90deg, var(--verde), var(--verde-brillo));
+    background-clip: text;
+    color: transparent;
+}
+
+/* =========================================================
+   /// TEMA OSCURO
+========================================================= */
+html.dark body,
+html.dark .dashboard-shell {
+    background: #101827;
+    color: #e2e8f0;
+}
+
+html.dark .bg-white,
+html.dark .bg-surface,
+html.dark .sgu-card,
+html.dark .access-card,
+html.dark .selection-card,
+html.dark .field input,
+html.dark .field textarea {
+    background: #182235 !important;
+}
+
+html.dark .text-text-primary,
+html.dark .text-slate-800,
+html.dark .form-title h2,
+html.dark legend,
+html.dark .field label,
+html.dark .access-card h3 {
+    color: #f1f5f9 !important;
+}
+
+html.dark .text-text-secondary,
+html.dark .text-slate-500,
+html.dark .form-title p,
+html.dark .form-footer p,
+html.dark .access-card p {
+    color: #aab7cb !important;
+}
+
+html.dark .border,
+html.dark .border-slate-200,
+html.dark .border-gray-200,
+html.dark .form-title,
+html.dark .form-footer {
+    border-color: #334155 !important;
+}
+
+html.dark .sidebar {
+    background: #182235;
+    border-color: #334155;
+}
+
+html.dark .sidebar-brand,
+html.dark .sidebar-footer {
+    border-color: #334155;
+}
+
+html.dark .bg-background {
+    background: #101827 !important;
+}
+
+html.dark .emotion-card {
+    border-color: #334155;
+    color: #cbd5e1;
+}

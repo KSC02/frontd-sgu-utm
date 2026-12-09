@@ -1,0 +1,34 @@
+<header class="app-header flex items-center justify-between px-5 py-4 md:px-8">
+  <div class="flex items-center gap-3">
+    <!-- BOTÓN MOSTRAR/OCULTAR MENÚ -->
+    <button
+      class="header-icon"
+      type="button"
+      (click)="alternarSidebar.emit()"
+      [attr.aria-label]="sidebarAbierto() ? 'Ocultar menú' : 'Mostrar menú'"
+    >
+      <i class="pi" [class.pi-bars]="!sidebarAbierto()" [class.pi-angle-left]="sidebarAbierto()"></i>
+    </button>
+
+    <!-- TÍTULOS DE LA CABECERA -->
+    <div>
+      <p class="eyebrow text-xs font-semibold uppercase tracking-[.14em]">{{ cabecera().eyebrow }}</p>
+      <h2 class="titulo text-lg font-bold">{{ cabecera().titulo }}</h2>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <!-- NOTIFICACIONES -->
+    <button class="header-icon relative" type="button" aria-label="Notificaciones">
+      <i class="pi pi-bell"></i>
+      @if (notificacionesPendientes() > 0) {
+        <span class="notif-badge">{{ notificacionesPendientes() > 9 ? '9+' : notificacionesPendientes() }}</span>
+      }
+    </button>
+
+    <!-- CERRAR SESIÓN -->
+    <button class="header-icon" type="button" (click)="cerrarSesion.emit()" aria-label="Cerrar sesión">
+      <i class="pi pi-sign-out"></i>
+    </button>
+  </div>
+</header>

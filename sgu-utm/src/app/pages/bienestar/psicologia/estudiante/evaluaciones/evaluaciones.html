@@ -1,0 +1,162 @@
+<div class="mx-auto flex max-w-5xl flex-col gap-8">
+  <header class="flex items-center gap-3">
+    <span
+      class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-lg text-emerald-700"
+      aria-hidden="true"
+    >
+      <i class="pi pi-file-edit"></i>
+    </span>
+    <div>
+      <h1 class="m-0 text-2xl font-bold text-slate-800">Mis evaluaciones</h1>
+    </div>
+  </header>
+
+  @if (evaluaciones().length === 0) {
+    <div
+      class="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+    >
+      <span
+        class="grid size-16 place-items-center rounded-full bg-slate-100 text-slate-400"
+        aria-hidden="true"
+      >
+        <i [class]="sinPerfil() ? 'pi pi-user-minus text-2xl' : 'pi pi-inbox text-2xl'"></i>
+      </span>
+      <div>
+        <!-- Distingue "no hay evaluaciones" de "no se pudo identificar al estudiante", que son problemas distintos -->
+        @if (sinPerfil()) {
+          <h2 class="m-0 text-lg font-bold text-slate-800">No se pudo identificar tu perfil</h2>
+          <p class="m-0 mt-1 max-w-lg text-sm text-slate-500">
+            Tu sesión no tiene un paciente asociado, por eso no se muestran evaluaciones. Si crees que es un error, avisa a la unidad de Bienestar.
+          </p>
+        } @else {
+          <h2 class="m-0 text-lg font-bold text-slate-800">No tienes evaluaciones asignadas</h2>
+          <p class="m-0 mt-1 max-w-lg text-sm text-slate-500">
+            Cuando tu psicóloga te asigne un cuestionario, aparecerá aquí.
+          </p>
+        }
+      </div>
+    </div>
+  } @else {
+    @for (grupo of grupos(); track grupo.id) {
+      @if (grupo.evaluaciones.length > 0) {
+        <section class="flex flex-col gap-4" [attr.aria-labelledby]="'evaluaciones-' + grupo.id">
+          <div class="flex items-center justify-between gap-3">
+            <h2
+              class="m-0 flex items-center gap-3 text-base font-bold text-slate-800"
+              [id]="'evaluaciones-' + grupo.id"
+            >
+              <span class="grid size-8 place-items-center rounded-lg" [class]="grupo.iconoCaja" aria-hidden="true">
+                <i [class]="grupo.icono + ' text-sm'"></i>
+              </span>
+              {{ grupo.titulo }}
+            </h2>
+            <p-tag
+              [value]="grupo.evaluaciones.length + (grupo.evaluaciones.length === 1 ? ' evaluación' : ' evaluaciones')"
+              severity="secondary"
+              [rounded]="true"
+            />
+          </div>
+
+          <!-- Lo pendiente es lo único que el estudiante debe hacer, por eso lleva tarjetas grandes; el resto es historial compacto -->
+          @if (grupo.id === 'Asignada') {
+            <ul class="m-0 flex list-none flex-col gap-4 p-0">
+              @for (item of grupo.evaluaciones; track item.evaluacionId) {
+                <li>
+                  <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md">
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+                      <!-- Ícono suave, del mismo tono del grupo, para no competir con el botón -->
+                      <span
+                        class="grid size-12 shrink-0 place-items-center rounded-xl text-lg"
+                        [class]="grupo.iconoCaja"
+                        aria-hidden="true"
+                      >
+                        <i [class]="grupo.icono"></i>
+                      </span>
+
+                      <div class="min-w-0 flex-1">
+                        <p-tag [value]="grupo.etiqueta" [severity]="grupo.severidad" [rounded]="true" styleClass="text-xs" />
+                        <h3 class="m-0 mt-2 break-words text-lg font-bold text-slate-800">
+                          {{ item.test?.nombre ?? 'Evaluación' }}
+                        </h3>
+
+                        @if (item.test?.descripcion) {
+                          <p class="m-0 mt-1 line-clamp-2 max-w-2xl text-sm text-slate-500">
+                            {{ item.test?.descripcion }}
+                          </p>
+                        }
+
+                        <div class="mt-3 flex flex-wrap gap-2">
+                          <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-600">
+                            <i class="pi pi-calendar text-[11px] text-slate-400" aria-hidden="true"></i>
+                            Asignada el {{ item.fechaAsignacion }}
+                          </span>
+                          @if (item.test?.duracion) {
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                              <i class="pi pi-clock text-[11px] text-slate-400" aria-hidden="true"></i>
+                              {{ item.test?.duracion }}
+                            </span>
+                          }
+                          @if (item.preguntasEstudiante > 0) {
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-600">
+                              <i class="pi pi-list text-[11px] text-slate-400" aria-hidden="true"></i>
+                              {{ item.preguntasEstudiante }} preguntas
+                            </span>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- Es navegación, así que va como enlace real: abre en pestaña nueva y lo entienden los lectores de pantalla -->
+                      <a
+                        pButton
+                        class="no-underline sm:shrink-0"
+                        [routerLink]="[rutaEvaluaciones, item.evaluacionId]"
+                        [attr.aria-label]="'Resolver ' + (item.test?.nombre ?? 'la evaluación')"
+                      >
+                        <i class="pi pi-play" pButtonIcon></i>
+                        <span pButtonLabel>Resolver ahora</span>
+                      </a>
+                    </div>
+                  </article>
+                </li>
+              }
+            </ul>
+          } @else {
+            <ul class="m-0 list-none divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-sm">
+              @for (item of grupo.evaluaciones; track item.evaluacionId) {
+                <li class="flex flex-wrap items-center gap-4 px-5 py-4">
+                  <span
+                    class="grid size-10 shrink-0 place-items-center rounded-xl"
+                    [class]="grupo.iconoCaja"
+                    aria-hidden="true"
+                  >
+                    <i [class]="grupo.icono"></i>
+                  </span>
+
+                  <div class="min-w-0 flex-1">
+                    <h3 class="m-0 break-words text-sm font-semibold text-slate-800">
+                      {{ item.test?.nombre ?? 'Evaluación' }}
+                    </h3>
+                    <p class="m-0 mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-slate-500">
+                      <span class="inline-flex items-center gap-1.5">
+                        <i class="pi pi-calendar text-[11px]" aria-hidden="true"></i>
+                        Asignada el {{ item.fechaAsignacion }}
+                      </span>
+                      @if (item.fechaCompletado) {
+                        <span class="inline-flex items-center gap-1.5">
+                          <i class="pi pi-check text-[11px]" aria-hidden="true"></i>
+                          Completada el {{ item.fechaCompletado }}
+                        </span>
+                      }
+                    </p>
+                  </div>
+
+                  <p-tag [value]="grupo.etiqueta" [severity]="grupo.severidad" [rounded]="true" styleClass="text-xs" />
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    }
+  }
+</div>

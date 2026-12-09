@@ -1,0 +1,155 @@
+<section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <header class="flex items-center gap-3 px-6 pt-6">
+    <span
+      class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+      aria-hidden="true"
+    >
+      <i class="pi pi-book"></i>
+    </span>
+    <div>
+      <h2 class="m-0 text-base font-bold text-slate-800">Historia clínica</h2>
+      <p class="m-0 mt-0.5 text-sm text-slate-500">
+        Registra la historia del problema actual y antecedentes personales o familiares.
+      </p>
+    </div>
+  </header>
+
+  <form [formGroup]="form" class="flex flex-col gap-5 p-6">
+    <!-- Historia del problema actual -->
+    <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-5">
+      <div>
+        <label
+          for="historia-problema"
+          class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+        >
+          <i class="pi pi-comment text-emerald-500" aria-hidden="true"></i>
+          Historia del problema actual
+        </label>
+        <p class="m-0 mt-1 text-sm text-slate-500">
+          Describa el motivo, el inicio y la evolución del problema.
+        </p>
+      </div>
+      <textarea
+        pTextarea
+        id="historia-problema"
+        rows="6"
+        class="w-full"
+        formControlName="historiaProblemaActual"
+        placeholder="Describa detalladamente la historia del problema actual..."
+      ></textarea>
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <!-- Historia personal: el checkbox vive en la cabecera de la tarjeta, junto al título -->
+      <!-- Clases en pares excluyentes: si coexisten dos del mismo grupo, gana la del CSS y no la del HTML -->
+      <div
+        class="flex flex-col gap-3 rounded-xl border bg-slate-50 p-5 transition"
+        [class.border-slate-200]="!mostrarHistoriaPersonal"
+        [class.border-emerald-300]="mostrarHistoriaPersonal"
+      >
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3
+              id="titulo-historia-personal"
+              class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+            >
+              <i class="pi pi-user text-emerald-500" aria-hidden="true"></i>
+              Historia personal
+              @if (mostrarHistoriaPersonal) {
+                <span class="text-red-600" aria-hidden="true">*</span>
+              }
+            </h3>
+            <p class="m-0 mt-1 text-sm text-slate-500">Antecedentes e historia personal del paciente.</p>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-2">
+            <p-checkbox
+              inputId="incluir-historia-personal"
+              [binary]="true"
+              formControlName="incluirHistoriaPersonal"
+            />
+            <label
+              for="incluir-historia-personal"
+              class="cursor-pointer text-xs font-semibold text-slate-600"
+            >
+              Incluir
+            </label>
+          </div>
+        </div>
+
+        @if (mostrarHistoriaPersonal) {
+          <textarea
+            pTextarea
+            id="historia-personal"
+            rows="6"
+            class="w-full"
+            formControlName="historiaPersonal"
+            aria-labelledby="titulo-historia-personal"
+            placeholder="Describa los antecedentes e historia personal del paciente..."
+            [attr.aria-invalid]="campoInvalido('historiaPersonal')"
+            [attr.aria-describedby]="campoInvalido('historiaPersonal') ? 'error-historia-personal' : null"
+          ></textarea>
+          @if (campoInvalido('historiaPersonal')) {
+            <small
+              id="error-historia-personal"
+              role="alert"
+              class="flex items-start gap-1.5 text-xs font-medium text-red-600"
+            >
+              <i class="pi pi-exclamation-circle mt-0.5" aria-hidden="true"></i>
+              Este campo es obligatorio cuando la historia personal está activada.
+            </small>
+          }
+        } @else {
+          <!-- El estado apagado se explica en lugar de dejar un hueco vacío -->
+          <p
+            class="m-0 flex-1 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500"
+          >
+            Marca «Incluir» para registrar los antecedentes personales del paciente.
+          </p>
+        }
+      </div>
+
+      <!-- Historia familiar -->
+      <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-5">
+        <div>
+          <label
+            for="historia-familiar"
+            class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+          >
+            <i class="pi pi-users text-emerald-500" aria-hidden="true"></i>
+            Historia familiar
+          </label>
+          <p class="m-0 mt-1 text-sm text-slate-500">Antecedentes familiares relevantes.</p>
+        </div>
+        <textarea
+          pTextarea
+          id="historia-familiar"
+          rows="6"
+          class="w-full"
+          formControlName="historiaFamiliar"
+          placeholder="Describa la historia y antecedentes familiares relevantes..."
+        ></textarea>
+      </div>
+    </div>
+  </form>
+
+  <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-6 py-4">
+    <!-- El contenedor existe siempre para que el lector de pantalla anuncie el mensaje cuando aparece -->
+    <div role="status" aria-live="polite" class="mr-auto w-full sm:w-auto">
+      @if (mensajeExito(); as msg) {
+        <p class="m-0 flex items-center gap-2 text-sm font-medium text-emerald-700">
+          <i class="pi pi-check-circle" aria-hidden="true"></i>{{ msg }}
+        </p>
+      }
+    </div>
+
+    <p-button label="Cancelar" [outlined]="true" severity="secondary" (onClick)="cancelar()" />
+    <p-button label="Limpiar" icon="pi pi-eraser" [outlined]="true" severity="secondary" (onClick)="limpiar()" />
+    <p-button
+      [label]="guardando() ? 'Guardando...' : 'Guardar historia'"
+      [icon]="guardando() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+      [disabled]="guardando()"
+      (onClick)="guardar()"
+    />
+  </footer>
+</section>

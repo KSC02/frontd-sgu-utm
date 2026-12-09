@@ -1,0 +1,413 @@
+<main class="min-h-screen bg-slate-50 px-4 py-6 md:px-8">
+  <!-- Ancho limitado para que las tablas no se estiren en pantallas grandes -->
+  <div class="mx-auto flex max-w-7xl flex-col gap-6">
+    <!-- Encabezado de la página -->
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span
+          class="grid size-11 place-items-center rounded-xl bg-emerald-100 text-lg text-emerald-700"
+          aria-hidden="true"
+        >
+          <i class="pi pi-folder-open"></i>
+        </span>
+        <div>
+          <h1 class="m-0 text-2xl font-bold text-slate-800">Historias clínicas</h1>
+        </div>
+      </div>
+
+      <!-- Solo aparece cuando ya hay un paciente abierto -->
+      @if (paciente()) {
+        <p-button
+          label="Nueva búsqueda"
+          icon="pi pi-refresh"
+          [outlined]="true"
+          (onClick)="nuevaBusqueda()"
+        />
+      }
+    </header>
+
+    <!-- Paso 1: búsqueda del paciente -->
+    @if (!paciente()) {
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="m-0 flex items-center gap-2 text-base font-bold text-slate-800">
+          <i class="pi pi-search text-emerald-500" aria-hidden="true"></i> Buscar paciente
+        </h2>
+        <p class="mb-0 mt-1 text-sm text-slate-500">
+          Busca por nombre, número de cédula o historia clínica.
+        </p>
+
+        <div class="mt-5 flex items-center gap-2">
+          <label for="buscar-paciente-historia" class="sr-only">Buscar paciente</label>
+          <p-iconfield class="block flex-1">
+            <p-inputicon class="pi pi-search" />
+            <input
+              pInputText
+              id="buscar-paciente-historia"
+              class="w-full"
+              placeholder="Escribe el nombre o número de cédula..."
+              [ngModel]="terminoBusqueda()"
+              (ngModelChange)="buscarMientrasEscribe($event)"
+              (keyup.enter)="buscar()"
+              autocomplete="off"
+            />
+          </p-iconfield>
+
+          <!-- Atajo para borrar el texto sin tener que seleccionarlo -->
+          @if (terminoBusqueda()) {
+            <p-button
+              icon="pi pi-times"
+              [text]="true"
+              severity="secondary"
+              ariaLabel="Limpiar búsqueda"
+              (onClick)="nuevaBusqueda()"
+            />
+          }
+        </div>
+
+        <!-- Lista de coincidencias: cada fila es un botón nativo para que sea accesible con teclado -->
+        @if (mostrarResultados() && resultadosBusqueda().length > 0) {
+          <ul
+            class="m-0 mt-4 list-none divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 p-0"
+          >
+            @for (p of resultadosBusqueda(); track p.id) {
+              <li>
+                <button
+                  type="button"
+                  class="group flex w-full cursor-pointer items-center gap-4 border-0 bg-white px-4 py-3 text-left transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600"
+                  (click)="seleccionarPaciente(p)"
+                >
+                  <span
+                    class="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-sm font-bold uppercase text-emerald-800"
+                    aria-hidden="true"
+                  >
+                    {{ p.nombre.charAt(0) }}
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <strong class="block truncate text-sm text-slate-800">{{ p.nombre }}</strong>
+                    <span class="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-slate-500">
+                      <span><i class="pi pi-id-card mr-1" aria-hidden="true"></i>{{ p.cedula }}</span>
+                      <span
+                        ><i class="pi pi-folder mr-1" aria-hidden="true"></i
+                        >{{ p.numeroHistoriaClinica }}</span
+                      >
+                      <span
+                        ><i class="pi pi-graduation-cap mr-1" aria-hidden="true"></i
+                        >{{ p.carrera }}</span
+                      >
+                    </span>
+                  </span>
+                  <i
+                    class="pi pi-chevron-right text-xs text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-600"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+
+        <!-- Se buscó y no hubo coincidencias -->
+        @if (mostrarResultados() && sinResultados()) {
+          <div
+            role="status"
+            class="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
+          >
+            <i class="pi pi-info-circle mt-0.5" aria-hidden="true"></i>
+            <span
+              >No encontramos pacientes. Verifica el nombre o número de cédula e intenta
+              nuevamente.</span
+            >
+          </div>
+        }
+
+        <!-- Estado inicial: invita a escribir en lugar de mostrar un hueco vacío -->
+        @if (!terminoBusqueda()) {
+          <div
+            class="mt-5 flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center"
+          >
+            <i class="pi pi-users text-3xl text-slate-300" aria-hidden="true"></i>
+            <p class="m-0 text-sm font-medium text-slate-500">
+              Escribe el nombre o la cédula del paciente para comenzar
+            </p>
+          </div>
+        }
+      </section>
+    }
+
+    <!-- Paso 2: historial del paciente seleccionado -->
+    @if (paciente(); as p) {
+      <!-- Ficha del paciente -->
+      <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-5">
+          <div class="flex items-center gap-4">
+            <span
+              class="grid size-16 shrink-0 place-items-center rounded-full bg-emerald-600 text-2xl font-bold uppercase text-white"
+              aria-hidden="true"
+            >
+              {{ p.nombre.charAt(0) }}
+            </span>
+            <div>
+              <div class="flex flex-wrap items-center gap-3">
+                <h2 class="m-0 text-xl font-bold text-slate-800">{{ p.nombre }}</h2>
+                <p-tag
+                  [value]="p.estado"
+                  [severity]="p.estado === 'Inactivo' ? 'danger' : p.estado === 'Alta' ? 'info' : 'success'"
+                />
+              </div>
+              <p class="mb-0 mt-1 text-sm text-slate-500">Expediente clínico del paciente</p>
+            </div>
+          </div>
+
+          <!-- Datos de identificación en el mismo formato de pastilla que la referencia -->
+          <div class="flex flex-wrap gap-3">
+            <div
+              class="flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-2"
+            >
+              <i class="pi pi-id-card text-emerald-600" aria-hidden="true"></i>
+              <div>
+                <p class="m-0 text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                  Cédula
+                </p>
+                <p class="m-0 text-sm font-bold text-slate-800">{{ p.cedula }}</p>
+              </div>
+            </div>
+            <div
+              class="flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-2"
+            >
+              <i class="pi pi-folder text-emerald-600" aria-hidden="true"></i>
+              <div>
+                <p class="m-0 text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                  Historia clínica
+                </p>
+                <p class="m-0 text-sm font-bold text-slate-800">{{ p.numeroHistoriaClinica }}</p>
+              </div>
+            </div>
+            <div
+              class="flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-2"
+            >
+              <i class="pi pi-graduation-cap text-emerald-600" aria-hidden="true"></i>
+              <div>
+                <p class="m-0 text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                  Carrera
+                </p>
+                <p class="m-0 text-sm font-bold uppercase text-slate-800">{{ p.carrera }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Contadores: resumen rápido de cuánta información hay en cada sección -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span
+            class="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+            aria-hidden="true"
+          >
+            <i class="pi pi-heart"></i>
+          </span>
+          <div>
+            <p class="m-0 text-2xl font-bold leading-none text-slate-800">{{ antecedentes().length }}</p>
+            <p class="m-0 mt-1 text-xs font-medium uppercase tracking-wider text-slate-500">
+              Antecedentes
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span
+            class="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+            aria-hidden="true"
+          >
+            <i class="pi pi-chart-line"></i>
+          </span>
+          <div>
+            <p class="m-0 text-2xl font-bold leading-none text-slate-800">{{ vitales().length }}</p>
+            <p class="m-0 mt-1 text-xs font-medium uppercase tracking-wider text-slate-500">
+              Signos vitales
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <span
+            class="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+            aria-hidden="true"
+          >
+            <i class="pi pi-file"></i>
+          </span>
+          <div>
+            <p class="m-0 text-2xl font-bold leading-none text-slate-800">{{ registros().length }}</p>
+            <p class="m-0 mt-1 text-xs font-medium uppercase tracking-wider text-slate-500">
+              Consultas
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Antecedentes personales y familiares -->
+      <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <header class="flex items-center justify-between gap-3 px-6 pt-6">
+          <h2 class="m-0 flex items-center gap-2 text-base font-bold text-slate-800">
+            <i class="pi pi-heart text-emerald-500" aria-hidden="true"></i>
+            Antecedentes personales y familiares
+          </h2>
+          <p-tag [value]="antecedentes().length + ' en total'" severity="secondary" [rounded]="true" />
+        </header>
+        <div class="p-6 pt-4">
+          <p-table
+            [value]="antecedentes()"
+            [paginator]="true"
+            [rows]="5"
+            [rowsPerPageOptions]="[5, 10, 20]"
+            [rowHover]="true"
+            paginatorDropdownAppendTo="body"
+            [tableStyle]="{ 'min-width': '36rem' }"
+          >
+            <ng-template #header>
+              <tr>
+                <th class="text-xs uppercase tracking-wider">Tipo</th>
+                <th class="text-xs uppercase tracking-wider">Antecedente</th>
+                <th class="text-xs uppercase tracking-wider">Descripción adicional</th>
+                <th class="text-xs uppercase tracking-wider">Parentesco</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-a>
+              <tr>
+                <td>
+                  <p-tag [value]="a.tipo" [severity]="a.tipo === 'Familiar' ? 'info' : 'success'" />
+                </td>
+                <td class="font-medium text-slate-800">{{ a.antecedente }}</td>
+                <td>{{ a.descripcionAdicional || '—' }}</td>
+                <td>{{ a.parentesco || '—' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="4" class="py-8 text-center text-slate-400">
+                  <i class="pi pi-inbox mb-2 block text-2xl" aria-hidden="true"></i>
+                  Sin antecedentes registrados.
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </section>
+
+      <!-- Historial de signos vitales -->
+      <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <header class="flex items-center justify-between gap-3 px-6 pt-6">
+          <h2 class="m-0 flex items-center gap-2 text-base font-bold text-slate-800">
+            <i class="pi pi-chart-line text-emerald-500" aria-hidden="true"></i>
+            Historial de signos vitales
+          </h2>
+          <p-tag [value]="vitales().length + ' en total'" severity="secondary" [rounded]="true" />
+        </header>
+        <div class="p-6 pt-4">
+          <p-table
+            [value]="vitales()"
+            [paginator]="true"
+            [rows]="5"
+            [rowsPerPageOptions]="[5, 10, 20]"
+            [rowHover]="true"
+            paginatorDropdownAppendTo="body"
+            [tableStyle]="{ 'min-width': '56rem' }"
+          >
+            <ng-template #header>
+              <tr>
+                <th class="text-xs uppercase tracking-wider">Fecha</th>
+                <th class="text-xs uppercase tracking-wider">Frec. cardíaca</th>
+                <th class="text-xs uppercase tracking-wider">Frec. respiratoria</th>
+                <th class="text-xs uppercase tracking-wider">Presión arterial</th>
+                <th class="text-xs uppercase tracking-wider">Peso</th>
+                <th class="text-xs uppercase tracking-wider">Talla</th>
+                <th class="text-xs uppercase tracking-wider">Temperatura</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-v>
+              <tr>
+                <td class="font-medium text-slate-800">{{ formatearFecha(v.registradoEn) }}</td>
+                <td>{{ v.pulso }} lpm</td>
+                <td>{{ v.frecuenciaRespiratoria }} rpm</td>
+                <td>{{ v.presionArterial }}</td>
+                <td>{{ v.peso }} kg</td>
+                <td>{{ v.talla }} cm</td>
+                <td>{{ v.temperatura }} °C</td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="7" class="py-8 text-center text-slate-400">
+                  <i class="pi pi-inbox mb-2 block text-2xl" aria-hidden="true"></i>
+                  Sin registros de signos vitales.
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </section>
+
+      <!-- Historial clínico detallado: desde aquí se abre el modal de cada consulta -->
+      <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <header class="flex items-center justify-between gap-3 px-6 pt-6">
+          <h2 class="m-0 flex items-center gap-2 text-base font-bold text-slate-800">
+            <i class="pi pi-file text-emerald-500" aria-hidden="true"></i>
+            Historial clínico detallado
+          </h2>
+          <p-tag [value]="registros().length + ' en total'" severity="secondary" [rounded]="true" />
+        </header>
+        <div class="p-6 pt-4">
+          <p-table
+            [value]="registros()"
+            [paginator]="true"
+            [rows]="5"
+            [rowsPerPageOptions]="[5, 10, 20]"
+            [rowHover]="true"
+            paginatorDropdownAppendTo="body"
+            [tableStyle]="{ 'min-width': '68rem' }"
+          >
+            <ng-template #header>
+              <tr>
+                <th class="text-xs uppercase tracking-wider">Fecha</th>
+                <th class="text-xs uppercase tracking-wider">Médico</th>
+                <th class="text-xs uppercase tracking-wider">Especialidad</th>
+                <th class="text-xs uppercase tracking-wider">Motivo de consulta</th>
+                <th class="text-xs uppercase tracking-wider">Enfermedad o síntomas</th>
+                <th class="text-xs uppercase tracking-wider">Acciones</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-r>
+              <tr>
+                <td class="font-medium text-slate-800">{{ r.fechaConsulta }}</td>
+                <td>{{ r.medico }}</td>
+                <td>{{ r.especialidad }}</td>
+                <td>{{ r.motivoConsulta }}</td>
+                <td>{{ r.enfermedadSintomas }}</td>
+                <td>
+                  <p-button
+                    label="Ver registro"
+                    icon="pi pi-eye"
+                    size="small"
+                    [outlined]="true"
+                    (onClick)="verDetalle(r)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="6" class="py-8 text-center text-slate-400">
+                  <i class="pi pi-inbox mb-2 block text-2xl" aria-hidden="true"></i>
+                  Sin registros clínicos previos.
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </section>
+    }
+  </div>
+</main>
+
+<!-- Modal de detalle: se monta solo mientras hay un registro seleccionado -->
+@if (registroSeleccionado(); as r) {
+  <app-modal-registro-detalle [registro]="r" (cerrar)="cerrarDetalle()" />
+}

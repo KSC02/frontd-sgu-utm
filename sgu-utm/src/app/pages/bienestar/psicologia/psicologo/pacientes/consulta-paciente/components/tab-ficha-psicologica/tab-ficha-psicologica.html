@@ -1,0 +1,369 @@
+<section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <header class="flex items-center gap-3 px-6 pt-6">
+    <span
+      class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+      aria-hidden="true"
+    >
+      <i class="pi pi-file-edit"></i>
+    </span>
+    <div>
+      <h2 class="m-0 text-base font-bold text-slate-800">Ficha psicológica</h2>
+      <p class="m-0 mt-0.5 text-sm text-slate-500">
+        Registro de información familiar, personal y hábitos del estudiante.
+      </p>
+    </div>
+  </header>
+
+  <div class="flex flex-col gap-8 p-6">
+    <form [formGroup]="fichaForm" class="flex flex-col gap-8">
+      <!-- Composición familiar -->
+      <section aria-labelledby="titulo-composicion">
+        <h3
+          id="titulo-composicion"
+          class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+        >
+          <i class="pi pi-home text-emerald-500" aria-hidden="true"></i> Composición familiar
+        </h3>
+        <p class="m-0 mb-4 mt-1 text-sm text-slate-500">
+          Información básica del entorno familiar del estudiante.
+        </p>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <label for="vive-con" class="etiqueta-campo">Vive con</label>
+            <p-select
+              inputId="vive-con"
+              [options]="opcionesViveCon"
+              formControlName="viveCon"
+              placeholder="Seleccione con quién vive"
+              [fluid]="true"
+              appendTo="body"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="religion" class="etiqueta-campo">Religión</label>
+            <input
+              pInputText
+              id="religion"
+              class="w-full"
+              formControlName="religion"
+              placeholder="Ej. Católica"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Ambiente familiar -->
+      <section aria-labelledby="titulo-ambiente" class="border-t border-slate-100 pt-8">
+        <h3
+          id="titulo-ambiente"
+          class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+        >
+          <i class="pi pi-users text-emerald-500" aria-hidden="true"></i> Ambiente familiar
+        </h3>
+        <p class="m-0 mb-4 mt-1 text-sm text-slate-500">
+          Evalúe la calidad de las relaciones familiares.
+        </p>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          @for (campo of controlesRelacion; track campo.control) {
+            <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <span [id]="'relacion-' + campo.control" class="etiqueta-campo">{{ campo.label }}</span>
+              <p-selectbutton
+                [options]="opcionesRelacion"
+                [formControlName]="campo.control"
+                [ariaLabelledBy]="'relacion-' + campo.control"
+              />
+            </div>
+          }
+        </div>
+
+        <!-- Factores de riesgo: el ámbar avisa de atención, y un "Sí" pasa a rojo para que no se pase por alto -->
+        <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <h4
+            class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-900"
+          >
+            <i class="pi pi-shield" aria-hidden="true"></i> Factores de riesgo familiar
+          </h4>
+          <p class="m-0 mb-4 mt-1 text-sm text-amber-800">
+            Registre situaciones relevantes presentes en el entorno familiar.
+          </p>
+
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            @for (campo of controlesRiesgo; track campo.control) {
+              <!-- Se evalúa una vez por tarjeta en lugar de repetir la lectura en cada clase -->
+              @let presente = fichaForm.get(campo.control)?.value === 'Sí';
+
+              <!-- Clases en pares excluyentes: si coexisten dos del mismo grupo, gana la del CSS y no la del HTML -->
+              <div
+                class="flex flex-col gap-3 rounded-xl border p-4 transition"
+                [class.border-amber-200]="!presente"
+                [class.bg-white]="!presente"
+                [class.border-red-300]="presente"
+                [class.bg-red-50]="presente"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <span [id]="'riesgo-' + campo.control" class="text-sm font-medium text-slate-700">
+                    {{ campo.label }}
+                  </span>
+                  <!-- El texto acompaña al color para no depender solo del rojo -->
+                  @if (presente) {
+                    <span
+                      class="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-700"
+                    >
+                      <i class="pi pi-exclamation-triangle text-[10px]" aria-hidden="true"></i>Presente
+                    </span>
+                  }
+                </div>
+                <p-selectbutton
+                  [options]="opcionesSiNo"
+                  [formControlName]="campo.control"
+                  [ariaLabelledBy]="'riesgo-' + campo.control"
+                />
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- Rasgos de personalidad -->
+      <section aria-labelledby="titulo-rasgos" class="border-t border-slate-100 pt-8">
+        <h3
+          id="titulo-rasgos"
+          class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+        >
+          <i class="pi pi-id-card text-emerald-500" aria-hidden="true"></i> Rasgos de personalidad
+        </h3>
+        <p class="m-0 mb-4 mt-1 text-sm text-slate-500">
+          Seleccione la característica predominante identificada.
+        </p>
+
+        <!-- El ancho máximo va en el contenedor porque el select en modo fluid ocupa todo el ancho disponible -->
+        <div class="flex flex-col gap-1.5 md:max-w-xl">
+          <label for="rasgos-personalidad" class="etiqueta-campo">Característica de personalidad</label>
+          <p-select
+            inputId="rasgos-personalidad"
+            [options]="catalogoRasgos"
+            formControlName="rasgosPersonalidad"
+            placeholder="Seleccione una característica"
+            [fluid]="true"
+            appendTo="body"
+          />
+        </div>
+      </section>
+    </form>
+
+    <!-- Hábitos: formulario de alta y tabla de registrados -->
+    <section aria-labelledby="titulo-habitos" class="border-t border-slate-100 pt-8">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3
+            id="titulo-habitos"
+            class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+          >
+            <i class="pi pi-chart-line text-emerald-500" aria-hidden="true"></i> Hábitos
+          </h3>
+          <p class="m-0 mt-1 text-sm text-slate-500">
+            Registre los hábitos relevantes identificados durante la atención.
+          </p>
+        </div>
+        <p-tag
+          [value]="listaHabitos().length + (listaHabitos().length === 1 ? ' registro' : ' registros')"
+          severity="secondary"
+          [rounded]="true"
+        />
+      </div>
+
+      <!-- Aviso porque los hábitos no esperan al botón "Guardar ficha": se guardan al agregarlos -->
+      <p class="m-0 mt-3 flex items-center gap-2 text-xs text-slate-500">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        Los hábitos se guardan al agregarlos, sin necesidad de pulsar «Guardar ficha».
+      </p>
+
+      <!-- type="submit" hace que Enter dentro de un campo también agregue, sin necesidad de (onClick) -->
+      <form
+        [formGroup]="habitoForm"
+        (ngSubmit)="agregarHabito()"
+        class="mt-4 grid grid-cols-1 items-start gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]"
+      >
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="tipo-habito" class="etiqueta-campo">Tipo de hábito</label>
+          <p-select
+            inputId="tipo-habito"
+            [options]="catalogoTipoHabito"
+            formControlName="tipoHabito"
+            [invalid]="campoInvalido('tipoHabito')"
+            placeholder="Seleccione"
+            [fluid]="true"
+            appendTo="body"
+          />
+          @if (campoInvalido('tipoHabito')) {
+            <small role="alert" class="flex items-center gap-1.5 text-xs font-medium text-red-600">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Este campo es obligatorio.
+            </small>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="habito" class="etiqueta-campo">Hábito</label>
+          <p-select
+            inputId="habito"
+            [options]="catalogoHabito"
+            formControlName="habito"
+            [invalid]="campoInvalido('habito')"
+            placeholder="Seleccione"
+            [fluid]="true"
+            appendTo="body"
+          />
+          @if (campoInvalido('habito')) {
+            <small role="alert" class="flex items-center gap-1.5 text-xs font-medium text-red-600">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Este campo es obligatorio.
+            </small>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="tiempo-consumo" class="etiqueta-campo">Tiempo de consumo</label>
+          <input
+            pInputText
+            id="tiempo-consumo"
+            class="w-full"
+            formControlName="tiempoConsumo"
+            placeholder="Ej. 1 año"
+            [attr.aria-invalid]="campoInvalido('tiempoConsumo')"
+            [attr.aria-describedby]="campoInvalido('tiempoConsumo') ? 'error-tiempo-consumo' : null"
+          />
+          @if (campoInvalido('tiempoConsumo')) {
+            <small
+              id="error-tiempo-consumo"
+              role="alert"
+              class="flex items-center gap-1.5 text-xs font-medium text-red-600"
+            >
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Este campo es obligatorio.
+            </small>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label for="frecuencia-consumo" class="etiqueta-campo">Frecuencia</label>
+          <input
+            pInputText
+            id="frecuencia-consumo"
+            class="w-full"
+            formControlName="frecuenciaConsumo"
+            placeholder="Ej. 3 veces al día"
+            [attr.aria-invalid]="campoInvalido('frecuenciaConsumo')"
+            [attr.aria-describedby]="campoInvalido('frecuenciaConsumo') ? 'error-frecuencia-consumo' : null"
+          />
+          @if (campoInvalido('frecuenciaConsumo')) {
+            <small
+              id="error-frecuencia-consumo"
+              role="alert"
+              class="flex items-center gap-1.5 text-xs font-medium text-red-600"
+            >
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Este campo es obligatorio.
+            </small>
+          }
+        </div>
+
+        <!-- El texto invisible reserva la altura de la etiqueta, así el botón alinea con los campos sin números mágicos -->
+        <div class="flex flex-col gap-1.5 md:col-span-2 md:items-end xl:col-span-1 xl:items-stretch">
+          <span class="etiqueta-campo invisible hidden xl:block" aria-hidden="true">Acción</span>
+          <p-button
+            type="submit"
+            label="Agregar hábito"
+            icon="pi pi-plus"
+            styleClass="w-full md:w-auto xl:w-full"
+          />
+        </div>
+      </form>
+
+      <div class="mt-4">
+        <p-table
+          [value]="listaHabitos()"
+          [paginator]="true"
+          [rows]="5"
+          [rowsPerPageOptions]="[5, 10, 20]"
+          [rowHover]="true"
+          paginatorDropdownAppendTo="body"
+          [tableStyle]="{ 'min-width': '48rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th class="text-xs uppercase tracking-wider">Tipo</th>
+              <th class="text-xs uppercase tracking-wider">Hábito</th>
+              <th class="text-xs uppercase tracking-wider">Tiempo</th>
+              <th class="text-xs uppercase tracking-wider">Frecuencia</th>
+              <th class="text-xs uppercase tracking-wider">Fecha</th>
+              <th class="text-right text-xs uppercase tracking-wider">Acciones</th>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-h>
+            <tr class="text-sm">
+              <td><p-tag [value]="h.tipoHabito" severity="info" [rounded]="true" styleClass="text-xs" /></td>
+              <td class="font-semibold text-slate-800">{{ h.habito }}</td>
+              <td>{{ h.tiempoConsumo }}</td>
+              <td>{{ h.frecuenciaConsumo }}</td>
+              <td class="whitespace-nowrap">
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-700"
+                >
+                  <i class="pi pi-calendar text-[10px]" aria-hidden="true"></i>{{ h.fechaRegistro }}
+                </span>
+              </td>
+              <td class="text-right">
+                <!-- El nombre del hábito va en el aria-label: con varias filas, "Eliminar" solo no dice cuál -->
+                <p-button
+                  icon="pi pi-trash"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="danger"
+                  size="small"
+                  [ariaLabel]="'Eliminar ' + h.habito"
+                  (onClick)="eliminarHabito(h.id)"
+                />
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="6" class="py-12 text-center">
+                <span
+                  class="mx-auto mb-3 grid size-14 place-items-center rounded-full bg-slate-100 text-slate-400"
+                  aria-hidden="true"
+                >
+                  <i class="pi pi-inbox text-2xl"></i>
+                </span>
+                <strong class="block text-slate-800">No hay hábitos registrados</strong>
+                <p class="m-0 mt-1 text-sm text-slate-500">Los hábitos agregados aparecerán aquí.</p>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </section>
+  </div>
+
+  <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-6 py-4">
+    <!-- El contenedor existe siempre para que el lector de pantalla anuncie el mensaje cuando aparece -->
+    <div role="status" aria-live="polite" class="mr-auto w-full sm:w-auto">
+      @if (mensajeExito(); as msg) {
+        <p class="m-0 flex items-center gap-2 text-sm font-medium text-emerald-700">
+          <i class="pi pi-check-circle" aria-hidden="true"></i>{{ msg }}
+        </p>
+      }
+    </div>
+
+    <p-button label="Cancelar" [outlined]="true" severity="secondary" (onClick)="cancelar()" />
+    <p-button label="Limpiar" icon="pi pi-eraser" [outlined]="true" severity="secondary" (onClick)="limpiar()" />
+    <p-button
+      [label]="guardando() ? 'Guardando...' : 'Guardar ficha'"
+      [icon]="guardando() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+      [disabled]="guardando()"
+      (onClick)="guardar()"
+    />
+  </footer>
+</section>

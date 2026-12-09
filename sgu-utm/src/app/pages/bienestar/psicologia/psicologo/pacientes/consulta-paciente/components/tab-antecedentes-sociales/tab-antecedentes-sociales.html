@@ -1,0 +1,182 @@
+<section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <header class="flex items-center gap-3 px-6 pt-6">
+    <span
+      class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+      aria-hidden="true"
+    >
+      <i class="pi pi-briefcase"></i>
+    </span>
+    <div>
+      <h2 class="m-0 text-base font-bold text-slate-800">Antecedentes sociales y laborales</h2>
+      <p class="m-0 mt-0.5 text-sm text-slate-500">
+        Registra la situación social y laboral relevante del paciente.
+      </p>
+    </div>
+  </header>
+
+  <div class="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,1fr)]">
+    <!-- Formulario: queda fijo al hacer scroll para no perderlo mientras se revisa una lista larga -->
+    <form
+      [formGroup]="form"
+      (ngSubmit)="guardarAntecedente()"
+      class="flex flex-col gap-4 self-start rounded-xl border border-slate-200 bg-slate-50 p-5 lg:sticky lg:top-6"
+    >
+      <h3
+        class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+      >
+        <i
+          class="text-emerald-500"
+          [class]="idEnEdicion() ? 'pi pi-pencil' : 'pi pi-plus-circle'"
+          aria-hidden="true"
+        ></i>
+        {{ idEnEdicion() ? 'Editando antecedente' : 'Nuevo antecedente' }}
+      </h3>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="antecedente-texto" class="etiqueta-campo">Antecedente</label>
+        <input
+          pInputText
+          id="antecedente-texto"
+          class="w-full"
+          formControlName="antecedente"
+          placeholder="Ingrese el antecedente"
+          [attr.aria-invalid]="campoInvalido('antecedente')"
+          [attr.aria-describedby]="campoInvalido('antecedente') ? 'error-antecedente' : null"
+        />
+        @if (campoInvalido('antecedente')) {
+          <small id="error-antecedente" role="alert" class="flex items-center gap-1.5 text-xs font-medium text-red-600">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Este campo es obligatorio.
+          </small>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="antecedente-descripcion" class="etiqueta-campo">Descripción</label>
+        <input
+          pInputText
+          id="antecedente-descripcion"
+          class="w-full"
+          formControlName="descripcion"
+          placeholder="Ingrese una descripción"
+          [attr.aria-invalid]="campoInvalido('descripcion')"
+          [attr.aria-describedby]="campoInvalido('descripcion') ? 'error-descripcion' : null"
+        />
+        @if (campoInvalido('descripcion')) {
+          <small id="error-descripcion" role="alert" class="flex items-center gap-1.5 text-xs font-medium text-red-600">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Este campo es obligatorio.
+          </small>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <span id="etiqueta-tipo" class="etiqueta-campo">Tipo</span>
+        <p-selectbutton
+          ariaLabelledBy="etiqueta-tipo"
+          [options]="opcionesTipo"
+          optionLabel="label"
+          optionValue="value"
+          formControlName="tipo"
+        />
+        <!-- El selectbutton permite desmarcar la opción; sin este aviso, Agregar fallaría en silencio -->
+        @if (campoInvalido('tipo')) {
+          <small role="alert" class="flex items-center gap-1.5 text-xs font-medium text-red-600">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Selecciona un tipo.
+          </small>
+        }
+      </div>
+
+      <!-- type="submit" hace que Enter dentro de un campo también guarde, sin necesidad de (onClick) -->
+      <div class="flex flex-wrap gap-2 pt-1">
+        <p-button
+          type="submit"
+          [label]="idEnEdicion() ? 'Actualizar antecedente' : 'Agregar antecedente'"
+          [icon]="idEnEdicion() ? 'pi pi-check' : 'pi pi-plus'"
+        />
+        @if (idEnEdicion()) {
+          <p-button
+            label="Cancelar"
+            [outlined]="true"
+            severity="secondary"
+            (onClick)="cancelarEdicion()"
+          />
+        }
+      </div>
+    </form>
+
+    <!-- Lista de antecedentes registrados -->
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <h3
+          class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+        >
+          <i class="pi pi-list text-emerald-500" aria-hidden="true"></i> Antecedentes registrados
+        </h3>
+        <p-tag
+          [value]="totalRegistros() + (totalRegistros() === 1 ? ' registro' : ' registros')"
+          severity="secondary"
+          [rounded]="true"
+        />
+      </div>
+
+      @if (registros().length === 0) {
+        <div
+          class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center"
+        >
+          <i class="pi pi-inbox text-3xl text-slate-300" aria-hidden="true"></i>
+          <p class="m-0 text-sm font-medium text-slate-500">No hay antecedentes registrados.</p>
+        </div>
+      } @else {
+        <ul class="m-0 flex list-none flex-col gap-3 p-0">
+          @for (r of registros(); track r.id) {
+            <!-- Se evalúa una vez por fila en lugar de repetir la comparación en cada clase -->
+            @let enEdicion = idEnEdicion() === r.id;
+
+            <!-- Clases en pares excluyentes: si coexisten dos del mismo grupo, gana la del CSS y no la del HTML -->
+            <li
+              class="flex items-start gap-3 rounded-xl border p-4 transition"
+              [class.border-slate-200]="!enEdicion"
+              [class.bg-white]="!enEdicion"
+              [class.border-emerald-400]="enEdicion"
+              [class.bg-emerald-50]="enEdicion"
+            >
+              <span
+                class="grid size-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500"
+                aria-hidden="true"
+              >
+                <i [class]="r.tipo === 'Laboral' ? 'pi pi-briefcase' : 'pi pi-users'"></i>
+              </span>
+
+              <div class="min-w-0 flex-1">
+                <p-tag [value]="r.tipo" [severity]="r.tipo === 'Laboral' ? 'info' : 'success'" />
+                <strong class="mt-2 block break-words text-sm text-slate-800">{{ r.antecedente }}</strong>
+                <p class="m-0 mt-1 whitespace-pre-wrap break-words text-sm text-slate-600">
+                  {{ r.descripcion }}
+                </p>
+              </div>
+
+              <!-- El nombre del antecedente va en el aria-label: con varias filas, "Editar" solo no dice cuál -->
+              <div class="flex shrink-0 gap-1">
+                <p-button
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="secondary"
+                  [ariaLabel]="'Editar ' + r.antecedente"
+                  (onClick)="editar(r.id)"
+                />
+                <p-button
+                  icon="pi pi-trash"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="danger"
+                  [ariaLabel]="'Eliminar ' + r.antecedente"
+                  (onClick)="eliminar(r.id)"
+                />
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+</section>

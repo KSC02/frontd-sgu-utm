@@ -1,0 +1,43 @@
+<main class="login-page">
+  <section class="login-intro">
+    <div class="brand-mark"><i class="pi pi-heart"></i></div>
+    <p class="eyebrow">UTM · BIENESTAR UNIVERSITARIO</p>
+    <h1>Tu espacio para el bienestar emocional.</h1>
+    <p class="intro-copy">Accede como estudiante o profesional para utilizar la plataforma en modo local.</p>
+
+    <div class="demo-list">
+      @for (account of demoAccounts; track account.role) {
+        <button type="button" class="demo-card" (click)="useDemo(account)">
+          <i [class]="account.icon"></i>
+          <span><strong>{{ account.title }}</strong><small>{{ account.description }}</small></span>
+          <i class="pi pi-arrow-right"></i>
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="login-panel">
+    <form class="login-form" (ngSubmit)="submit()">
+      <div>
+        <p class="eyebrow">ACCESO LOCAL</p>
+        <h2>Iniciar sesión</h2>
+        <p>Selecciona una cuenta de demostración o ingresa sus credenciales.</p>
+      </div>
+
+      <label>
+        Correo institucional
+        <input type="email" name="email" [(ngModel)]="credentials.email" autocomplete="email" required placeholder="correo@utm.edu.ec" />
+      </label>
+
+      <label>
+        Contraseña
+        <input type="password" name="password" [(ngModel)]="credentials.password" autocomplete="current-password" required placeholder="••••••••" />
+      </label>
+
+      @if (errorMessage) { <p class="login-error" role="alert">{{ errorMessage }}</p> }
+
+      <button class="submit-button" type="submit">Ingresar a la plataforma <i class="pi pi-arrow-right"></i></button>
+      <p class="local-note"><i class="pi pi-info-circle"></i> Este acceso usa datos simulados guardados solo en este navegador.</p>
+    </form>
+  </section>
+</main>

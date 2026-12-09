@@ -1,0 +1,383 @@
+<div class="flex flex-col gap-6">
+  <!-- Filtros del reporte -->
+  <section aria-labelledby="titulo-filtros" class="rounded-xl border border-slate-200 bg-slate-50">
+    <header class="flex items-center gap-3 px-6 pt-6">
+      <span
+        class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700"
+        aria-hidden="true"
+      >
+        <i class="pi pi-filter"></i>
+      </span>
+      <div>
+        <h2 id="titulo-filtros" class="m-0 text-base font-bold text-slate-800">Filtros disponibles</h2>
+        <p class="m-0 mt-0.5 text-sm text-slate-500">
+          Elige el período y el tamaño de la hoja del reporte.
+        </p>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 gap-4 p-6 md:grid-cols-3">
+      <div class="flex flex-col gap-1.5">
+        <label for="fechaInicio" class="etiqueta-campo">Fecha de inicio</label>
+        <input
+          pInputText
+          id="fechaInicio"
+          type="date"
+          class="w-full"
+          [(ngModel)]="fechaInicio"
+          [attr.aria-invalid]="errorValidacion() ? true : null"
+          [attr.aria-describedby]="errorValidacion() ? 'error-filtros' : null"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="fechaFin" class="etiqueta-campo">Fecha final</label>
+        <input
+          pInputText
+          id="fechaFin"
+          type="date"
+          class="w-full"
+          [(ngModel)]="fechaFin"
+          [attr.aria-invalid]="errorValidacion() ? true : null"
+          [attr.aria-describedby]="errorValidacion() ? 'error-filtros' : null"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="tamanoHoja" class="etiqueta-campo">Tamaño de hoja</label>
+        <p-select
+          inputId="tamanoHoja"
+          [options]="tamanosHoja"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="tamanoHoja"
+          [fluid]="true"
+          appendTo="body"
+        />
+      </div>
+    </div>
+
+    <!-- El error vive junto al botón de generar, donde el usuario acaba de pulsar -->
+    <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-6 py-4">
+      <div class="min-w-0 flex-1">
+        @if (errorValidacion(); as err) {
+          <p
+            id="error-filtros"
+            role="alert"
+            class="m-0 flex items-start gap-2 text-sm font-medium text-red-700"
+          >
+            <i class="pi pi-exclamation-circle mt-0.5" aria-hidden="true"></i>
+            <span>{{ err }}</span>
+          </p>
+        }
+      </div>
+
+      <p-button
+        [label]="generando() ? 'Generando reporte...' : 'Generar reporte'"
+        [icon]="generando() ? 'pi pi-spin pi-spinner' : 'pi pi-file-pdf'"
+        [disabled]="generando()"
+        (onClick)="generarReporte()"
+      />
+    </footer>
+  </section>
+
+  <!-- Vista previa del reporte generado -->
+  <section aria-labelledby="titulo-reporte-generado">
+    <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span
+          class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+          aria-hidden="true"
+        >
+          <i class="pi pi-file-pdf"></i>
+        </span>
+        <div>
+          <h2 id="titulo-reporte-generado" class="m-0 text-base font-bold text-slate-800">
+            Reporte generado
+          </h2>
+          <p class="m-0 mt-0.5 text-sm text-slate-500">Vista previa del documento que se descargará.</p>
+        </div>
+      </div>
+
+      @if (pdfUrl()) {
+        <p-button label="Descargar PDF" icon="pi pi-download" [outlined]="true" (onClick)="descargarPdf()" />
+      }
+    </header>
+
+    <!-- Los cuatro estados ocupan el mismo alto para que la página no salte al terminar de generar -->
+    <div class="h-[70vh] overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+      @if (errorGeneracion(); as err) {
+        <div role="alert" class="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+          <span
+            class="grid size-14 place-items-center rounded-full bg-red-50 text-red-600"
+            aria-hidden="true"
+          >
+            <i class="pi pi-exclamation-triangle text-2xl"></i>
+          </span>
+          <div>
+            <p class="m-0 text-sm font-semibold text-slate-800">No se pudo generar el reporte</p>
+            <p class="m-0 mt-1 max-w-xl break-words text-sm text-slate-500">{{ err }}</p>
+          </div>
+          <p-button label="Reintentar" icon="pi pi-refresh" [outlined]="true" (onClick)="generarReporte()" />
+        </div>
+      } @else if (generando() || (reporteGenerado() && !pdfUrl())) {
+        <div role="status" class="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
+          <span
+            class="grid size-14 place-items-center rounded-full bg-emerald-50 text-emerald-600"
+            aria-hidden="true"
+          >
+            <i class="pi pi-spin pi-spinner text-2xl"></i>
+          </span>
+          <div>
+            <p class="m-0 text-sm font-semibold text-slate-800">Generando reporte...</p>
+            <p class="m-0 mt-1 text-sm text-slate-500">Esto puede tardar unos segundos.</p>
+          </div>
+        </div>
+      } @else if (pdfUrl(); as url) {
+        <iframe class="size-full border-0 bg-white" [src]="url" title="Vista previa del reporte"></iframe>
+      } @else {
+        <div class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+          <span
+            class="grid size-14 place-items-center rounded-full bg-white text-slate-400"
+            aria-hidden="true"
+          >
+            <i class="pi pi-file text-2xl"></i>
+          </span>
+          <div>
+            <p class="m-0 text-sm font-semibold text-slate-700">Aún no se ha generado el reporte</p>
+            <p class="m-0 mt-1 text-sm text-slate-500">
+              Aplica los filtros y pulsa «Generar reporte» para ver la vista previa.
+            </p>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Algunos navegadores no muestran PDFs dentro de un iframe; la descarga siempre es el plan B -->
+    @if (pdfUrl()) {
+      <p class="m-0 mt-3 flex items-center gap-2 text-xs text-slate-500">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        ¿No se ve la vista previa? Usa «Descargar PDF».
+      </p>
+    }
+  </section>
+
+  <!-- Estructura oculta que se convierte a PDF: no cambiar los atributos data-pdf-* ni los colgroup, los lee generarPdfDocumento -->
+  @if (reporteGenerado() && !errorGeneracion()) {
+    <div class="fixed -left-[10000px] top-0" aria-hidden="true">
+      <div #captura class="w-full bg-white p-4 text-xs">
+        <!-- Datos del médico responsable -->
+        <table data-pdf-table>
+          <colgroup>
+            <col data-pdf-column="col-medico-etiqueta" />
+            <col data-pdf-column="col-medico-valor" />
+            <col data-pdf-column="col-medico-etiqueta" />
+            <col data-pdf-column="col-medico-valor" />
+            <col data-pdf-column="col-medico-etiqueta" />
+            <col data-pdf-column="col-medico-valor" />
+          </colgroup>
+
+          <tbody>
+            <tr data-pdf-role="fila-seccion">
+              <td colspan="6">DATOS DEL MÉDICO RESPONSABLE</td>
+            </tr>
+
+            <tr>
+              <td data-pdf-role="celda-etiqueta">CÉDULA</td>
+
+              <td colspan="1" data-pdf-role="celda-categoria">
+                @if (medicoResponsable(); as med) {
+                  {{ med.cedula }}
+                }
+              </td>
+
+              <td data-pdf-role="celda-etiqueta">NOMBRES</td>
+
+              <td colspan="1" data-pdf-role="celda-categoria">
+                @if (medicoResponsable(); as med) {
+                  {{ med.nombres }}
+                }
+              </td>
+
+              <td data-pdf-role="celda-etiqueta">ÁREA</td>
+
+              <td colspan="1" data-pdf-role="celda-categoria">
+                @if (medicoResponsable(); as med) {
+                  {{ med.area }}
+                }
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Consultas realizadas -->
+        <table data-pdf-table>
+          <colgroup>
+            <col data-pdf-column="col-numero" />
+            <col data-pdf-column="col-nombres" />
+            <col data-pdf-column="col-identificacion" />
+            <col data-pdf-column="col-usuario" />
+            <col data-pdf-column="col-sexo" />
+            <col data-pdf-column="col-edad" />
+            <col data-pdf-column="col-diagnostico-rdacaa" />
+            <col data-pdf-column="col-codigo" />
+            <col data-pdf-column="col-atencion" />
+            <col data-pdf-column="col-atencion" />
+            <col data-pdf-column="col-condicion" />
+            <col data-pdf-column="col-procedimiento" />
+          </colgroup>
+
+          <thead>
+            <tr data-pdf-role="fila-seccion">
+              <th colspan="12">DATOS DE CONSULTAS REALIZADAS</th>
+            </tr>
+
+            <tr>
+              <th rowspan="3">N°</th>
+              <th rowspan="3">Apellidos y Nombres</th>
+              <th rowspan="3">N° de Cédula, Pasaporte o Historia Clínica</th>
+              <th rowspan="3">Tipo de Usuario</th>
+              <th rowspan="3">Sexo</th>
+              <th rowspan="3">Edad</th>
+              <th colspan="5">CODIFICACIÓN C.I.E. 10 - DIAGNÓSTICO</th>
+              <th rowspan="3">
+                Procedimiento
+                <br />
+                (N° Actividad)
+              </th>
+            </tr>
+
+            <tr>
+              <th rowspan="2">Descripción del Diagnóstico</th>
+              <th rowspan="2">
+                Código
+                <br />
+                C.I.E. 10
+              </th>
+              <th colspan="2">Tipo de Atención</th>
+              <th rowspan="2">Condición del Diagnóstico</th>
+            </tr>
+
+            <tr>
+              <th>
+                Prevención
+                <br />
+                1 - Primera
+                <br />
+                2 - Subsecuente
+              </th>
+
+              <th>
+                Morbilidad
+                <br />
+                1 - Primera
+                <br />
+                2 - Subsecuente
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @if (filasConsulta().length === 0) {
+              <tr>
+                <td colspan="12">
+                  No se encontraron consultas registradas en el período seleccionado.
+                </td>
+              </tr>
+            } @else {
+              @for (f of filasConsulta(); track f.numero) {
+                <tr>
+                  <td>{{ f.numero }}</td>
+                  <td data-pdf-role="celda-categoria">{{ f.nombres }}</td>
+                  <td>{{ f.identificacion }}</td>
+                  <td>{{ f.tipoUsuario }}</td>
+                  <td>{{ f.sexo }}</td>
+                  <td>{{ f.edad }}</td>
+                  <td data-pdf-role="celda-categoria">{{ f.diagnostico }}</td>
+                  <td>{{ f.cie10 }}</td>
+                  <td>{{ codigoPrevencion(f) }}</td>
+                  <td>{{ codigoMorbilidad(f) }}</td>
+                  <td>{{ f.condicionDiagnostico }}</td>
+                  <td data-pdf-role="celda-categoria">{{ formatearTexto(f.procedimientos) }}</td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+
+        <!-- Leyenda de condición del diagnóstico -->
+        <table data-pdf-table>
+          <colgroup>
+            <col data-pdf-column="col-condicion-codigo" />
+            <col data-pdf-column="col-condicion-etiqueta" />
+            <col data-pdf-column="col-condicion-codigo" />
+            <col data-pdf-column="col-condicion-etiqueta" />
+            <col data-pdf-column="col-condicion-codigo" />
+            <col data-pdf-column="col-condicion-etiqueta" />
+            <col data-pdf-column="col-condicion-codigo" />
+            <col data-pdf-column="col-condicion-etiqueta" />
+          </colgroup>
+
+          <tbody>
+            <tr data-pdf-role="fila-seccion">
+              <td colspan="8">CONDICIÓN DEL DIAGNÓSTICO</td>
+            </tr>
+
+            <tr>
+              <td data-pdf-role="celda-codigo">1</td>
+              <td data-pdf-role="celda-etiqueta-condicion">PRESUNTIVO</td>
+              <td data-pdf-role="celda-codigo">2</td>
+              <td data-pdf-role="celda-etiqueta-condicion">DEFINITIVO INICIAL</td>
+              <td data-pdf-role="celda-codigo">3</td>
+              <td data-pdf-role="celda-etiqueta-condicion">
+                DEFINITIVO INICIAL CONFIRMADO POR LABORATORIO
+              </td>
+              <td data-pdf-role="celda-codigo">4</td>
+              <td data-pdf-role="celda-etiqueta-condicion">DEFINITIVO CONTROL</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Sumatoria por tipo de atención -->
+        <table data-pdf-table>
+          <colgroup>
+            <col data-pdf-column="col-medico-etiqueta" />
+            <col data-pdf-column="col-condicion-codigo" />
+            <col data-pdf-column="col-medico-etiqueta" />
+            <col data-pdf-column="col-condicion-codigo" />
+          </colgroup>
+
+          <tbody>
+            <tr data-pdf-role="fila-seccion">
+              <td colspan="4">SUMATORIA TIPO DE ATENCIÓN</td>
+            </tr>
+
+            @if (sumatoria(); as s) {
+              <tr>
+                <td rowspan="2" data-pdf-role="celda-resumen-tipo">PREVENCIÓN</td>
+                <td rowspan="2" data-pdf-role="celda-resumen-total">{{ s.prevencionTotal }}</td>
+                <td data-pdf-role="celda-resumen-etiqueta">PRIMERA</td>
+                <td data-pdf-role="celda-resumen-valor">{{ s.prevencionPrimera }}</td>
+              </tr>
+              <tr>
+                <td data-pdf-role="celda-resumen-etiqueta">SUBSECUENTE</td>
+                <td data-pdf-role="celda-resumen-valor">{{ s.prevencionSubsecuente }}</td>
+              </tr>
+
+              <tr>
+                <td rowspan="2" data-pdf-role="celda-resumen-tipo">MORBILIDAD</td>
+                <td rowspan="2" data-pdf-role="celda-resumen-total">{{ s.morbilidadTotal }}</td>
+                <td data-pdf-role="celda-resumen-etiqueta">PRIMERA</td>
+                <td data-pdf-role="celda-resumen-valor">{{ s.morbilidadPrimera }}</td>
+              </tr>
+              <tr>
+                <td data-pdf-role="celda-resumen-etiqueta">SUBSECUENTE</td>
+                <td data-pdf-role="celda-resumen-valor">{{ s.morbilidadSubsecuente }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

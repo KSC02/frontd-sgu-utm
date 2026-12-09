@@ -1,0 +1,9 @@
+<div class="skeleton-tabla">
+  @for (fila of filasArray; track $index) {
+    <div class="skeleton-fila">
+      @for (col of columnasArray; track $index) {
+        <div class="skeleton-celda"></div>
+      }
+    </div>
+  }
+</div>

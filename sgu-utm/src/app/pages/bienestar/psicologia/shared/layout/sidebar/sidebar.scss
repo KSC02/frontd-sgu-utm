@@ -1,0 +1,348 @@
+$verde: var(--verde, #059669);
+$verde-fuerte: var(--verde-fuerte, #047857);
+$verde-suave: var(--verde-suave, #ecfdf5);
+$bg-card: var(--bg-card, #ffffff);
+$border-soft: var(--border-soft, #e5e7eb);
+$text-primary: var(--text-primary, #111827);
+$text-secondary: var(--text-secondary, #64748b);
+
+$ancho-expandido: 17.5rem;
+$ancho-colapsado: 4.75rem;
+$transicion: 0.25s ease;
+
+@mixin caja-icono($tam) {
+  width: $tam;
+  height: $tam;
+  flex: 0 0 $tam;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin nav-link-base {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.75rem;
+  color: $text-secondary;
+  font-family: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    background: $verde-suave;
+    color: $verde-fuerte;
+    transform: translateX(2px);
+  }
+}
+
+// El :host reserva el ancho en el flex del padre; así el <main> se reacomoda sin inputs extra.
+:host {
+  display: block;
+  width: $ancho-expandido;
+  flex: 0 0 $ancho-expandido;
+  transition: width $transicion, flex-basis $transicion;
+}
+
+.sidebar {
+  width: $ancho-expandido;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: $bg-card;
+  border-right: 1px solid $border-soft;
+  transition: width $transicion;
+
+  &-brand {
+    min-height: 5.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid $border-soft;
+    box-sizing: border-box;
+  }
+
+  &-nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem 0.75rem;
+    scrollbar-width: thin;
+  }
+
+  &-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 0.75rem;
+    padding: 0.7rem;
+    border: 1px solid #dcefe4;
+    border-radius: 0.9rem;
+    background: $verde-suave;
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease;
+
+    &:hover { background: #e5f7ed; border-color: #cce8d8; }
+
+    &.active {
+      background: $verde;
+      border-color: $verde;
+      color: #ffffff;
+
+      .avatar { background: rgba(255, 255, 255, 0.2); }
+      .professional-data p,
+      .professional-data span,
+      .profile-arrow { color: #ffffff; }
+    }
+  }
+}
+
+.brand-mark {
+  @include caja-icono(2.75rem);
+  border-radius: 0.85rem;
+  background: $verde;
+  color: #ffffff;
+  font-size: 1.15rem;
+  box-shadow: 0 5px 12px rgba(5, 150, 105, 0.18);
+}
+
+.brand-text {
+  min-width: 0;
+
+  h1 { margin: 0; color: $text-primary; font-size: 0.88rem; font-weight: 800; line-height: 1.25; }
+  p { margin: 0.2rem 0 0; color: $text-secondary; font-size: 0.72rem; font-weight: 500; }
+}
+
+// Solo visible en móvil (overlay); en escritorio el colapso lo maneja la topbar.
+.close-button {
+  display: none;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: $text-secondary;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+
+  &:hover { background: $verde-suave; color: $verde-fuerte; }
+}
+
+// ===== GRUPOS Y LISTAS =====
+.nav-group + .nav-group { margin-top: 1.1rem; }
+
+.nav-group-title {
+  margin: 0 0.5rem 0.4rem;
+  color: $text-secondary;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-item > a,
+.nav-toggle {
+  @include nav-link-base;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.7rem 0.8rem;
+  box-sizing: border-box;
+  border: none;
+  background: transparent;
+  font-size: 0.86rem;
+}
+
+.nav-item > a.active {
+  background: $verde;
+  color: #ffffff;
+  box-shadow: 0 7px 16px rgba(5, 150, 105, 0.2);
+
+  &:hover { background: $verde-fuerte; color: #ffffff; transform: none; }
+}
+
+.nav-parent--active > .nav-toggle,
+.nav-toggle.abierto {
+  background: $verde-suave;
+  color: $verde-fuerte;
+}
+
+.nav-icon { @include caja-icono(1.4rem); font-size: 1rem; }
+
+.nav-label,
+.child-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nav-arrow,
+.nav-caret {
+  margin-left: auto;
+  color: currentColor;
+  font-size: 0.7rem;
+  opacity: 0.5;
+}
+
+.nav-caret {
+  font-size: 0.75rem;
+  opacity: 0.65;
+  transition: transform 0.2s ease;
+}
+
+.nav-toggle.abierto .nav-caret { transform: rotate(180deg); }
+
+// ===== SUBMENÚ =====
+.nav-children {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0.35rem 0 0.35rem 1.15rem;
+  padding: 0.2rem 0 0.2rem 0.85rem;
+  border-left: 2px solid $border-soft;
+  list-style: none;
+  animation: submenuAppear 0.2s ease;
+
+  li { width: 100%; }
+
+  a {
+    @include nav-link-base;
+    min-height: 2.4rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 0.65rem;
+    font-size: 0.8rem;
+
+    &.active {
+      background: $verde;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(5, 150, 105, 0.16);
+    }
+  }
+}
+
+@keyframes submenuAppear {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.child-icon { @include caja-icono(1.2rem); font-size: 0.82rem; }
+
+// ===== PERFIL =====
+.avatar {
+  @include caja-icono(2.4rem);
+  border-radius: 50%;
+  background: $verde;
+  color: #ffffff;
+  font-size: 0.85rem;
+}
+
+.professional-data {
+  min-width: 0;
+
+  p { margin: 0; overflow: hidden; color: $text-primary; font-size: 0.8rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+  span { display: block; margin-top: 0.1rem; color: $text-secondary; font-size: 0.68rem; }
+}
+
+.profile-arrow { margin-left: auto; color: $text-secondary; font-size: 0.7rem; }
+
+// ===== ESCRITORIO: MODO COLAPSADO (rail de iconos) =====
+@media (min-width: 768px) {
+  :host:has(.sidebar--colapsado) { width: $ancho-colapsado; flex-basis: $ancho-colapsado; }
+
+  .sidebar--colapsado {
+    width: $ancho-colapsado;
+
+    .sidebar-brand { justify-content: center; padding: 1rem 0.5rem; }
+    .sidebar-nav { padding: 1rem 0.55rem; }
+
+    .brand-text,
+    .nav-group-title,
+    .nav-label,
+    .child-label,
+    .nav-arrow,
+    .nav-caret,
+    .professional-data,
+    .profile-arrow {
+      display: none;
+    }
+
+    .nav-item > a,
+    .nav-toggle {
+      width: 3.55rem;
+      min-height: 2.75rem;
+      justify-content: center;
+      margin: 0 auto;
+      padding: 0.7rem;
+    }
+
+    .nav-icon { @include caja-icono(1.5rem); font-size: 1rem; }
+
+    .nav-children {
+      align-items: center;
+      gap: 0.25rem;
+      margin: 0.25rem 0;
+      padding: 0.3rem 0;
+      border-left: none;
+
+      a {
+        width: 3.55rem;
+        height: 2.55rem;
+        justify-content: center;
+        margin: 0 auto;
+        padding: 0.55rem;
+        border-radius: 0.7rem;
+      }
+    }
+
+    .child-icon { @include caja-icono(1.4rem); font-size: 0.85rem; }
+
+    .nav-parent--active > .nav-toggle,
+    .nav-toggle.abierto {
+      background: $verde;
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(5, 150, 105, 0.2);
+    }
+
+    .sidebar-footer { justify-content: center; margin: 0.75rem 0.55rem; padding: 0.65rem; }
+  }
+}
+
+// ===== MÓVIL: OVERLAY (colapsado = oculto fuera de pantalla) =====
+@media (max-width: 767px) {
+  :host { width: 0 !important; flex-basis: 0 !important; }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: $ancho-expandido;
+    transform: translateX(-100%);
+    box-shadow: 12px 0 35px rgba(15, 23, 42, 0.18);
+    transition: transform $transicion;
+
+    &:not(.sidebar--colapsado) { transform: translateX(0); }
+  }
+
+  .close-button { display: flex; }
+}

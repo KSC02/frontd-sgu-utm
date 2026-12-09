@@ -1,0 +1,171 @@
+<div class="mx-auto flex max-w-6xl flex-col gap-8">
+  <!-- Accesos rápidos: cada tarjeta es un enlace real, así se puede abrir en pestaña nueva -->
+  <section aria-labelledby="accesos-titulo" class="flex flex-col gap-3">
+    <h2
+      id="accesos-titulo"
+      class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+    >
+      <i class="pi pi-bolt text-emerald-500" aria-hidden="true"></i> Accesos rápidos
+    </h2>
+
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+      @for (acceso of accesos; track acceso.ruta) {
+        <a
+          [routerLink]="acceso.ruta"
+          class="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 no-underline transition hover:border-emerald-400 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+        >
+          <span
+            class="grid size-11 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500 transition group-hover:bg-emerald-50 group-hover:text-emerald-700"
+            aria-hidden="true"
+          >
+            <i [class]="acceso.icono"></i>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-semibold text-slate-800">{{ acceso.titulo }}</span>
+            <span class="block text-xs text-slate-500">{{ acceso.texto }}</span>
+          </span>
+          <i
+            class="pi pi-arrow-right text-xs text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-600"
+            aria-hidden="true"
+          ></i>
+        </a>
+      }
+    </div>
+  </section>
+
+  <!-- Estado emocional: cada opción es una tarjeta con un radio nativo oculto a la vista, pero accesible con teclado y lector de pantalla -->
+  <section
+    aria-labelledby="estado-titulo"
+    class="rounded-2xl border border-slate-200 bg-white shadow-sm"
+  >
+    <header class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-6 py-5">
+      <div class="flex items-start gap-3">
+        <span
+          class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"
+          aria-hidden="true"
+        >
+          <i class="pi pi-face-smile"></i>
+        </span>
+        <div>
+          <h2 id="estado-titulo" class="m-0 text-lg font-bold text-slate-800">¿Cómo te sientes hoy?</h2>
+          <p class="m-0 mt-0.5 text-sm text-slate-500">
+            Registrar tu estado te ayuda a tomar un momento para ti.
+          </p>
+        </div>
+      </div>
+
+      @if (estadoRegistrado()) {
+        <p-tag value="Estado registrado" severity="success" icon="pi pi-check-circle" [rounded]="true" />
+      }
+    </header>
+
+    <div class="p-6">
+      <div
+        role="radiogroup"
+        aria-labelledby="estado-titulo"
+        class="grid grid-cols-2 gap-3 sm:grid-cols-5"
+      >
+        @for (estado of estados; track estado.id) {
+          @let elegido = estadoSeleccionado() === estado.id;
+
+          <!-- Clases en pares excluyentes: si coexisten dos del mismo grupo, gana la del CSS y no la del HTML -->
+          <label
+            class="relative flex cursor-pointer flex-col items-center gap-2.5 rounded-xl border px-3 py-5 text-center text-sm font-semibold transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-emerald-500"
+            [class]="
+              elegido
+                ? 'border-emerald-500 bg-emerald-50 text-emerald-900 shadow-sm'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+            "
+          >
+            <input
+              class="sr-only"
+              type="radio"
+              name="estado-emocional"
+              [checked]="elegido"
+              (change)="seleccionarEstado(estado.id)"
+            />
+
+            <!-- La marca de verificación acompaña al color para que la opción elegida se note de un vistazo -->
+            @if (elegido) {
+              <span
+                class="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-emerald-600 text-white"
+                aria-hidden="true"
+              >
+                <i class="pi pi-check text-[9px]"></i>
+              </span>
+            }
+
+            <span
+              class="grid size-11 place-items-center rounded-full text-lg transition"
+              [class]="elegido ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+              aria-hidden="true"
+            >
+              <i [class]="estado.icon"></i>
+            </span>
+            {{ estado.texto }}
+          </label>
+        }
+      </div>
+
+      <!-- El contenedor existe siempre para que el lector de pantalla anuncie el consejo cuando aparece -->
+      <div aria-live="polite">
+        @if (recomendacion(); as consejo) {
+          <!-- En el estado más delicado, el consejo pasa a tono rojo suave para que el aviso de emergencia no se lea como un tip más -->
+          @let critico = estadoSeleccionado() === 'muyTriste';
+
+          <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-5">
+            <div class="flex flex-col gap-4 rounded-xl border border-emerald-100 bg-emerald-50/60 p-5 lg:col-span-3">
+              <div>
+                <p class="m-0 text-[11px] font-bold uppercase tracking-wider text-emerald-700">Para ti hoy</p>
+                <h3 class="m-0 mt-1 text-base font-bold text-emerald-950">{{ consejo.titulo }}</h3>
+                <p class="m-0 mt-1 text-sm text-emerald-900">{{ consejo.mensaje }}</p>
+              </div>
+
+              <p
+                class="m-0 flex items-start gap-3 rounded-lg border p-4 text-sm"
+                [class]="
+                  critico
+                    ? 'border-red-200 bg-red-50 font-medium text-red-800'
+                    : 'border-emerald-100 bg-white text-slate-700'
+                "
+              >
+                <i
+                  class="mt-0.5"
+                  [class]="critico ? 'pi pi-exclamation-triangle' : 'pi pi-lightbulb text-emerald-600'"
+                  aria-hidden="true"
+                ></i>
+                <span>{{ consejo.consejo }}</span>
+              </p>
+
+              @if (consejo.sugerirCita) {
+                <!-- Es navegación, por eso es un enlace real y no un botón -->
+                <a pButton [routerLink]="rutaSolicitarCita" class="w-fit no-underline">
+                  <i class="pi pi-calendar-plus" pButtonIcon></i>
+                  <span pButtonLabel>Solicitar una cita</span>
+                </a>
+              }
+            </div>
+
+            <!-- La comilla grande es decorativa; la frase y su autor son lo que lee el lector de pantalla -->
+            <figure
+              class="relative m-0 flex flex-col justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-6 lg:col-span-2"
+            >
+              <span
+                class="pointer-events-none absolute right-4 top-0 font-serif text-8xl leading-none text-emerald-100"
+                aria-hidden="true"
+              >
+                “
+              </span>
+              <blockquote class="relative m-0 text-base italic leading-relaxed text-slate-700">
+                “{{ consejo.frase }}”
+              </blockquote>
+              <figcaption class="relative mt-3 text-xs font-semibold text-slate-500">— {{ consejo.autor }}</figcaption>
+            </figure>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <app-aura-chatbot [estadoEmocional]="estadoSeleccionado()" [nombreEstudiante]="nombreEstudiante" />
+</div>

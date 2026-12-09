@@ -1,0 +1,98 @@
+<aside class="sidebar" [class.sidebar--colapsado]="colapsado()">
+  <!-- MARCA -->
+  <div class="sidebar-brand">
+    <div class="brand-mark"><i class="pi pi-heart"></i></div>
+
+    <div class="brand-text">
+      <h1>{{ config().marca.titulo }}</h1>
+      <p>{{ config().marca.subtitulo }}</p>
+    </div>
+
+    <button class="close-button" type="button" (click)="cerrar.emit()" aria-label="Cerrar menú">
+      <i class="pi pi-times"></i>
+    </button>
+  </div>
+
+  <!-- NAVEGACIÓN -->
+  <nav class="sidebar-nav">
+    @for (grupo of config().grupos; track $index) {
+      <section class="nav-group">
+        @if (grupo.etiqueta) {
+          <p class="nav-group-title">{{ grupo.etiqueta }}</p>
+        }
+
+        <ul class="nav-list">
+          @for (item of grupo.items; track item.etiqueta) {
+            @if (item.hijos; as hijos) {
+              <!-- ITEM CON SUBMENÚ -->
+              <li class="nav-parent" [class.nav-parent--active]="estaActivo(item)">
+                <button
+                  class="nav-toggle"
+                  type="button"
+                  [class.abierto]="estaAbierto(item)"
+                  [title]="colapsado() ? item.etiqueta : null"
+                  [attr.aria-expanded]="estaAbierto(item)"
+                  (click)="alternarSubmenu(item)"
+                >
+                  <span class="nav-icon"><i [class]="item.icono"></i></span>
+                  <span class="nav-label">{{ item.etiqueta }}</span>
+                  <i class="pi pi-angle-down nav-caret"></i>
+                </button>
+
+                @if (estaAbierto(item)) {
+                  <ul class="nav-children">
+                    @for (hijo of hijos; track hijo.ruta) {
+                      <li>
+                        <a
+                          [routerLink]="hijo.ruta"
+                          routerLinkActive="active"
+                          [title]="colapsado() ? hijo.etiqueta : null"
+                          (click)="cerrar.emit()"
+                        >
+                          <span class="child-icon"><i [class]="hijo.icono"></i></span>
+                          <span class="child-label">{{ hijo.etiqueta }}</span>
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                }
+              </li>
+            } @else {
+              <!-- ITEM SIMPLE -->
+              <li class="nav-item">
+                <a
+                  [routerLink]="item.ruta"
+                  routerLinkActive="active"
+                  [title]="colapsado() ? item.etiqueta : null"
+                  (click)="cerrar.emit()"
+                >
+                  <span class="nav-icon"><i [class]="item.icono"></i></span>
+                  <span class="nav-label">{{ item.etiqueta }}</span>
+                  <i class="pi pi-angle-right nav-arrow"></i>
+                </a>
+              </li>
+            }
+          }
+        </ul>
+      </section>
+    }
+  </nav>
+
+  <!-- PERFIL -->
+  <a
+    class="sidebar-footer"
+    [routerLink]="config().perfil.ruta"
+    routerLinkActive="active"
+    [title]="colapsado() ? tituloPerfil() : null"
+    (click)="cerrar.emit()"
+  >
+    <div class="avatar"><i class="pi pi-user"></i></div>
+
+    <div class="professional-data">
+      <p>{{ tituloPerfil() }}</p>
+      <span>{{ config().perfil.subtitulo }}</span>
+    </div>
+
+    <i class="pi pi-angle-right profile-arrow"></i>
+  </a>
+</aside>

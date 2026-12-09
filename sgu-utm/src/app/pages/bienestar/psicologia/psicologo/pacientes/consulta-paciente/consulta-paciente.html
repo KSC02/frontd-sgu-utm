@@ -1,0 +1,199 @@
+@if (paciente(); as p) {
+  <main class="min-h-screen bg-slate-50 px-4 py-6 md:px-8">
+    <!-- Ancho limitado para que el contenido no se estire en pantallas grandes -->
+    <div class="mx-auto flex max-w-7xl flex-col gap-5">
+      <!-- Volver es navegación, por eso va como enlace real y no como botón -->
+      <a
+        routerLink="/psicologia/pacientes/preparados"
+        class="inline-flex w-fit items-center gap-2 text-sm font-medium text-slate-500 no-underline transition hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600"
+      >
+        <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>
+        Volver a pacientes preparados
+      </a>
+
+      <!-- Ficha del paciente -->
+      <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between">
+          <div class="flex min-w-0 items-center gap-4">
+            <span
+              class="grid size-16 shrink-0 place-items-center rounded-full bg-emerald-600 text-2xl font-bold uppercase text-white"
+              aria-hidden="true"
+            >
+              {{ p.nombre.charAt(0) }}
+            </span>
+
+            <div class="min-w-0">
+              <p class="etiqueta-campo m-0 !text-emerald-700">Paciente</p>
+              <h1 class="m-0 mt-0.5 truncate text-xl font-bold text-slate-800">{{ p.nombre }}</h1>
+              <div class="mt-2 flex flex-wrap items-center gap-2">
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-700"
+                >
+                  <i class="pi pi-id-card text-[11px] text-emerald-600" aria-hidden="true"></i>{{ p.cedula }}
+                </span>
+                @if (edadAnios() !== null) {
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"
+                  >
+                    <i class="pi pi-calendar text-[11px] text-emerald-600" aria-hidden="true"></i
+                    >{{ edadAnios() }} años
+                  </span>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Es una acción (abre un modal), así que sí va como botón; el color primario viene del tema -->
+          <p-button
+            label="Signos vitales"
+            icon="pi pi-heart-fill"
+            [outlined]="true"
+            (onClick)="abrirModalSignos()"
+          />
+        </div>
+
+        <!-- Los datos completos se pueden plegar para subir la zona de trabajo; quita "open" para que arranque cerrado -->
+        <details open class="group border-t border-slate-100">
+          <summary
+            class="flex cursor-pointer list-none items-center justify-between px-6 py-3 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 [&::-webkit-details-marker]:hidden"
+          >
+            <span class="etiqueta-campo">Datos completos del paciente</span>
+            <i
+              class="pi pi-chevron-down text-xs text-slate-400 transition duration-200 group-open:rotate-180"
+              aria-hidden="true"
+            ></i>
+          </summary>
+
+          <div class="divide-y divide-slate-100 border-t border-slate-100">
+            @for (seccion of secciones(); track seccion.titulo) {
+              <div class="px-6 py-5">
+                <h2
+                  class="m-0 mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+                >
+                  <i class="text-emerald-500" [class]="seccion.icono" aria-hidden="true"></i>
+                  {{ seccion.titulo }}
+                </h2>
+
+                <dl class="m-0 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+                  @for (campo of seccion.campos; track campo.etiqueta) {
+                    <div class="min-w-0" [class]="campo.ancho ? 'lg:col-span-2' : ''">
+                      <dt class="etiqueta-campo">{{ campo.etiqueta }}</dt>
+                      <dd class="m-0 mt-1 wrap-break-word text-sm font-medium text-slate-800">
+                        {{ campo.valor }}
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+            }
+          </div>
+        </details>
+      </section>
+
+      <!-- Barra de pestañas; el contenido de cada una se pinta debajo con @switch -->
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <p-tabs [value]="tabActiva()" (valueChange)="cambiarTab($event)" [scrollable]="true">
+          <p-tablist>
+            @for (tab of tabs; track tab.id) {
+              <p-tab [value]="tab.id" [disabled]="!tab.habilitado">
+                <span class="flex items-center gap-2 whitespace-nowrap text-sm">
+                  <i [class]="tab.icono" aria-hidden="true"></i>
+                  <span>{{ tab.label }}</span>
+                  <!-- Las pestañas deshabilitadas avisan por qué, en vez de verse rotas -->
+                  @if (!tab.habilitado) {
+                    <span
+                      class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500"
+                    >
+                      Pronto
+                    </span>
+                  }
+                </span>
+              </p-tab>
+            }
+          </p-tablist>
+        </p-tabs>
+      </section>
+
+      <!-- Contenido de la pestaña activa -->
+      @switch (tabActiva()) {
+        @case ('datos-consulta') {
+          <app-tab-consulta [pacienteId]="p.id" [preparacionId]="preparacion()?.id ?? null" />
+        }
+        @case ('ficha-psicologica') {
+          <app-tab-ficha-psicologica [pacienteId]="p.id" />
+        }
+        @case ('antecedentes-psicologicos') {
+          <app-tab-antecedentes-sociales [pacienteId]="p.id" />
+        }
+        @case ('tests-aplicativos') {
+          <app-tab-test-aplicativos [pacienteId]="p.id" />
+        }
+        @case ('historias') {
+          <app-tab-historias [pacienteId]="p.id" />
+        }
+        @case ('diagnosticos') {
+          <app-tab-diagnosticos [pacienteId]="p.id" />
+        }
+        @case ('analisis') {
+          <app-tab-analisis [pacienteId]="p.id" />
+        }
+        @case ('historial-consultas') {
+          <app-tab-historial-consultas [pacienteId]="p.id" />
+        }
+        @default {
+          <section
+            class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center"
+          >
+            <span
+              class="grid size-14 place-items-center rounded-full bg-emerald-50 text-emerald-600"
+              aria-hidden="true"
+            >
+              <i class="pi pi-hammer text-2xl"></i>
+            </span>
+            <h3 class="m-0 mt-2 text-base font-semibold text-slate-800">Sección en construcción</h3>
+            <p class="m-0 text-sm text-slate-500">
+              Esta pestaña se implementará en un próximo sprint.
+            </p>
+          </section>
+        }
+      }
+    </div>
+  </main>
+
+  <!-- Modal de signos vitales: se monta solo mientras está abierto -->
+  @if (modalSignosAbierto()) {
+    <app-modal-signos-vitales
+      [paciente]="p"
+      [registroActual]="registroVitalesActual()"
+      [historial]="historialVitales()"
+      (cerrar)="cerrarModalSignos()"
+    />
+  }
+} @else {
+  <main class="min-h-screen bg-slate-50 px-4 py-6 md:px-8">
+    <div class="mx-auto flex max-w-7xl flex-col gap-5">
+      <a
+        routerLink="/psicologia/pacientes/preparados"
+        class="inline-flex w-fit items-center gap-2 text-sm font-medium text-slate-500 no-underline transition hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600"
+      >
+        <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>
+        Volver a pacientes preparados
+      </a>
+
+      <div
+        class="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm"
+      >
+        <span
+          class="grid size-14 place-items-center rounded-full bg-slate-100 text-slate-400"
+          aria-hidden="true"
+        >
+          <i class="pi pi-user-minus text-2xl"></i>
+        </span>
+        <h3 class="m-0 mt-2 text-base font-semibold text-slate-800">Paciente no encontrado</h3>
+        <p class="m-0 text-sm text-slate-500">
+          No se encontró ningún paciente con este identificador.
+        </p>
+      </div>
+    </div>
+  </main>
+}

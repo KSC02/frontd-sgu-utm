@@ -1,0 +1,19 @@
+.dashboard-shell {
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+// Sin min-width: 0 el contenido (tablas anchas) desbordaría el flex y empujaría al sidebar.
+.main-content { min-width: 0; }
+
+.sidebar-backdrop { display: none; }
+
+@media (max-width: 767px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29; // un nivel debajo del sidebar (30)
+    background: rgba(15, 23, 42, 0.45);
+  }
+}

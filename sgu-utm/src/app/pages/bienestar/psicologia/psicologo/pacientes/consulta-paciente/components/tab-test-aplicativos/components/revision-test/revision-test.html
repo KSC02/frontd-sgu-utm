@@ -1,0 +1,381 @@
+<!-- Fondo oscuro: un clic fuera del panel cierra el modal -->
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+  (click)="cerrar.emit()"
+>
+  <section
+    class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rev-titulo"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
+      <div class="flex min-w-0 items-center gap-3">
+        <span
+          class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-lg text-emerald-700"
+          aria-hidden="true"
+        >
+          <i class="pi pi-check-square"></i>
+        </span>
+        <div class="min-w-0">
+          <p class="m-0 text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+            Revisión de evaluación
+          </p>
+          <h2 id="rev-titulo" class="m-0 mt-0.5 break-words text-lg font-bold text-slate-800">
+            {{ test?.nombre ?? evaluacion.testId }}
+          </h2>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"
+            >
+              <i class="pi pi-user text-[11px] text-emerald-600" aria-hidden="true"></i>{{ pacienteNombre }}
+            </span>
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-700"
+            >
+              <i class="pi pi-calendar text-[11px] text-emerald-600" aria-hidden="true"></i>
+              Entregada el {{ fechaEntrega }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <p-button
+        icon="pi pi-times"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        ariaLabel="Cerrar"
+        (onClick)="cerrar.emit()"
+      />
+    </header>
+
+    <!-- La alerta va fuera del scroll para que quede siempre visible mientras se revisa -->
+    @if (resultado()?.alertaRiesgo) {
+      <div role="alert" class="flex shrink-0 items-start gap-3 border-b border-red-200 bg-red-50 px-6 py-4">
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-full bg-red-100 text-red-600"
+          aria-hidden="true"
+        >
+          <i class="pi pi-exclamation-triangle"></i>
+        </span>
+        <div>
+          <p class="m-0 text-xs font-bold uppercase tracking-wider text-red-700">Alerta de riesgo</p>
+          <p class="m-0 mt-0.5 text-sm font-medium text-red-800">
+            {{ resultado()?.mensajeAlerta ?? 'La puntuación indica riesgo según el protocolo de la escala. Revísalo de inmediato con el estudiante.' }}
+          </p>
+        </div>
+      </div>
+    }
+
+    <!-- Solo esta zona hace scroll; cabecera, alerta y botones quedan siempre visibles -->
+    <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto bg-slate-50 p-6">
+      <!-- Respuestas del estudiante -->
+      <section class="rounded-xl border border-slate-200 bg-white p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+            <i class="pi pi-list text-emerald-500" aria-hidden="true"></i> Respuestas del estudiante
+          </h3>
+          <p-tag
+            [value]="filas.length + (filas.length === 1 ? ' respuesta' : ' respuestas')"
+            severity="secondary"
+            [rounded]="true"
+          />
+        </div>
+
+        <!-- Leyenda de subescalas: el punto de color se repite en cada ítem de la tabla -->
+        @if (leyenda.length > 0) {
+          <ul class="m-0 mb-4 flex list-none flex-wrap gap-2 p-0">
+            @for (s of leyenda; track s.id) {
+              <li
+                class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600"
+              >
+                <span
+                  class="size-2.5 shrink-0 rounded-full bg-slate-300"
+                  [style.background-color]="s.color"
+                  aria-hidden="true"
+                ></span>
+                {{ s.nombre }}
+              </li>
+            }
+          </ul>
+        }
+
+        <p-table
+          [value]="filas"
+          [paginator]="true"
+          [rows]="10"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          [rowHover]="true"
+          paginatorDropdownAppendTo="body"
+          [tableStyle]="{ 'min-width': '42rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th class="text-xs uppercase tracking-wider">#</th>
+              <th class="text-xs uppercase tracking-wider">Ítem</th>
+              <th class="text-xs uppercase tracking-wider">Respuesta</th>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-f>
+            <tr class="text-sm">
+              <td class="w-16">
+                <span
+                  class="inline-flex min-w-8 justify-center rounded-lg bg-slate-100 px-2 py-1 text-xs font-semibold tabular-nums text-slate-700"
+                >
+                  {{ f.id }}
+                </span>
+              </td>
+              <td>
+                <div class="flex items-start gap-2.5">
+                  @if (f.color) {
+                    <span
+                      class="mt-1.5 size-2.5 shrink-0 rounded-full bg-slate-300"
+                      [style.background-color]="f.color"
+                      aria-hidden="true"
+                    ></span>
+                  }
+                  <span class="text-slate-700">{{ f.texto }}</span>
+                </div>
+              </td>
+              <td>
+                <span
+                  class="inline-flex rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
+                >
+                  {{ f.respuesta }}
+                </span>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="3" class="py-10 text-center">
+                <i class="pi pi-inbox mb-2 block text-2xl text-slate-300" aria-hidden="true"></i>
+                <span class="text-sm font-medium text-slate-500">El estudiante no registró respuestas.</span>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </section>
+
+      <!-- Ítems que completa la psicóloga: cada opción es una tarjeta seleccionable -->
+      @if (preguntasPsicologo.length > 0) {
+        <section class="rounded-xl border border-emerald-200 bg-emerald-50 p-5">
+          <h3 class="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-900">
+            <i class="pi pi-pencil" aria-hidden="true"></i> Completa tú estos ítems
+          </h3>
+          <p class="m-0 mb-4 mt-1 text-sm text-emerald-800">
+            Se califican con lo que observas durante la entrevista.
+          </p>
+
+          <div class="flex flex-col gap-3">
+            @for (p of preguntasPsicologo; track p.id) {
+              <div class="rounded-xl border border-emerald-200 bg-white p-4">
+                <p [id]="'pregunta-psicologo-' + p.id" class="m-0 mb-3 text-sm font-semibold text-slate-800">
+                  {{ p.id }}. {{ p.texto }}
+                </p>
+
+                <div
+                  role="radiogroup"
+                  [attr.aria-labelledby]="'pregunta-psicologo-' + p.id"
+                  class="flex flex-col gap-2"
+                >
+                  @for (o of p.opciones; track o.id) {
+                    <!-- Se evalúa una vez por opción en lugar de repetir la comparación en cada clase -->
+                    @let elegida = seleccionIds()[p.id] === o.id;
+
+                    <!-- Clases en pares excluyentes: si coexisten dos del mismo grupo, gana la del CSS y no la del HTML -->
+                    <label
+                      class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition"
+                      [class.border-slate-200]="!elegida"
+                      [class.bg-white]="!elegida"
+                      [class.text-slate-700]="!elegida"
+                      [class.border-emerald-500]="elegida"
+                      [class.bg-emerald-50]="elegida"
+                      [class.text-emerald-900]="elegida"
+                    >
+                      <p-radiobutton
+                        [name]="'psicologo-' + p.id"
+                        [value]="o.id"
+                        [ngModel]="seleccionIds()[p.id]"
+                        (ngModelChange)="elegirPorId(p, $event)"
+                        [inputId]="'respuesta-' + p.id + '-' + o.id"
+                      />
+                      {{ o.texto }}
+                    </label>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Resultado calculado con las respuestas del estudiante y las de la psicóloga -->
+      <section aria-labelledby="titulo-resultado" class="rounded-xl border border-slate-200 bg-white p-5">
+        <h3
+          id="titulo-resultado"
+          class="m-0 mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600"
+        >
+          <i class="pi pi-chart-bar text-emerald-500" aria-hidden="true"></i> Resultado
+        </h3>
+
+        @if (resultado(); as r) {
+          @if (r.completo) {
+            <div class="flex flex-col gap-5">
+              <!-- Puntuación total -->
+              <div
+                class="flex flex-wrap items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5"
+              >
+                <div>
+                  <p class="etiqueta-campo m-0 !text-emerald-800">Puntuación total</p>
+                  <p class="m-0 mt-1 text-4xl font-bold leading-none tabular-nums text-emerald-800">
+                    {{ r.total }}
+                  </p>
+                </div>
+                @if (r.nivel) {
+                  <p-tag [value]="r.nivel" severity="success" [rounded]="true" />
+                }
+              </div>
+
+              @if (subescalasResultado().length > 0) {
+                <div>
+                  <p class="etiqueta-campo m-0 mb-3">Subescalas</p>
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    @for (s of subescalasResultado(); track s.nombre) {
+                      <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <h4 class="m-0 flex items-center gap-2 text-xs font-semibold text-slate-600">
+                          <span
+                            class="size-2.5 shrink-0 rounded-full bg-slate-300"
+                            [style.background-color]="s.color"
+                            aria-hidden="true"
+                          ></span>
+                          {{ s.nombre }}
+                        </h4>
+                        <p class="m-0 mt-2 text-2xl font-bold tabular-nums text-emerald-700">{{ s.puntos }}</p>
+                        @if (s.nivel) {
+                          <p-tag [value]="s.nivel" severity="info" [rounded]="true" styleClass="mt-2 text-xs" />
+                        }
+                      </article>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (r.criterios?.length) {
+                <div>
+                  <p class="etiqueta-campo m-0 mb-3">Criterios</p>
+                  <p-table
+                    [value]="r.criterios ?? []"
+                    [rowHover]="true"
+                    [tableStyle]="{ 'min-width': '30rem' }"
+                  >
+                    <ng-template #header>
+                      <tr>
+                        <th class="text-xs uppercase tracking-wider">Criterio</th>
+                        <th class="text-xs uppercase tracking-wider">Resultado</th>
+                      </tr>
+                    </ng-template>
+                    <ng-template #body let-c>
+                      <tr class="text-sm">
+                        <td>
+                          <span class="font-medium text-slate-800">{{ c.nombre }}</span>
+                          @if (c.detalle) {
+                            <small class="mt-1 block text-xs text-slate-500">{{ c.detalle }}</small>
+                          }
+                        </td>
+                        <td>
+                          <!-- Tres estados con texto e ícono: "sin información" no debe confundirse con "No" -->
+                          @if (c.cumple === null) {
+                            <p-tag value="Sin información" icon="pi pi-question-circle" severity="warn" [rounded]="true" styleClass="text-xs" />
+                          } @else if (c.cumple) {
+                            <p-tag value="Sí" icon="pi pi-check" severity="info" [rounded]="true" styleClass="text-xs" />
+                          } @else {
+                            <p-tag value="No" icon="pi pi-times" severity="secondary" [rounded]="true" styleClass="text-xs" />
+                          }
+                        </td>
+                      </tr>
+                    </ng-template>
+                  </p-table>
+                </div>
+              }
+
+              @if (r.especificaciones?.length) {
+                <div>
+                  <p class="etiqueta-campo m-0 mb-2">Especificaciones</p>
+                  <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+                    @for (e of r.especificaciones ?? []; track $index) {
+                      <li
+                        class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700"
+                      >
+                        {{ e }}
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (r.interpretacion) {
+                <div>
+                  <p class="etiqueta-campo m-0 mb-1.5">Interpretación</p>
+                  <p class="m-0 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+                    {{ r.interpretacion }}
+                  </p>
+                </div>
+              }
+
+              @if (r.recomendacion) {
+                <div class="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
+                  <i class="pi pi-lightbulb mt-0.5 text-blue-600" aria-hidden="true"></i>
+                  <div>
+                    <p class="m-0 text-xs font-bold uppercase tracking-wider text-blue-800">Recomendación</p>
+                    <p class="m-0 mt-1 text-sm text-blue-900">{{ r.recomendacion }}</p>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <i class="pi pi-hourglass mt-0.5 text-amber-600" aria-hidden="true"></i>
+              <p class="m-0 text-sm text-amber-800">
+                El resultado se mostrará cuando completes los ítems de arriba.
+              </p>
+            </div>
+          }
+        } @else {
+          <!-- Sin motor de calificación para este test: antes la sección quedaba vacía sin explicación -->
+          <div class="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <i class="pi pi-info-circle mt-0.5 text-slate-400" aria-hidden="true"></i>
+            <p class="m-0 text-sm text-slate-600">
+              Este test no tiene calificación automática disponible.
+            </p>
+          </div>
+        }
+      </section>
+    </div>
+
+    <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-white px-6 py-4">
+      <!-- Explica por qué el botón está apagado en lugar de dejar al usuario adivinando -->
+      <p class="m-0 mr-auto flex items-center gap-2 text-xs text-slate-500">
+        @if (itemsPendientes() > 0) {
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          {{ itemsPendientes() === 1 ? 'Falta 1 ítem' : 'Faltan ' + itemsPendientes() + ' ítems' }} por completar.
+        } @else if (resultado()?.completo !== true) {
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          El resultado aún está incompleto.
+        }
+      </p>
+
+      <p-button label="Cancelar" [outlined]="true" severity="secondary" (onClick)="cerrar.emit()" />
+      <p-button
+        label="Marcar como revisada"
+        icon="pi pi-check"
+        [disabled]="!puedeMarcar()"
+        (onClick)="marcar()"
+      />
+    </footer>
+  </section>
+</div>
